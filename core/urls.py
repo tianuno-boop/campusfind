@@ -5,6 +5,7 @@ from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("google8d059df089f83660.html", views.google_verification),
     path("signup/", views.signup, name="signup"),
     path("login/", views.CampusLoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),

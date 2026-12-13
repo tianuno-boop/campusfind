@@ -211,3 +211,8 @@ def photo(request, pk):
     response = HttpResponse(bytes(row.data), content_type="image/jpeg")
     response["Cache-Control"] = "private, max-age=86400"
     return response
+
+
+def google_verification(request):
+    """Proves to Google Search Console that this site is ours (HTML file method)."""
+    return HttpResponse("google-site-verification: google8d059df089f83660.html", content_type="text/html")
