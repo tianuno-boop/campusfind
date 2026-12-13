@@ -10,12 +10,12 @@ from PIL import Image, ImageDraw
 from core.models import Item, ItemPhoto
 
 SAMPLES = [
-    ("lost", "Blue tumbler", "Bottle / Tumbler", "Blue", "Blue insulated tumbler with a cat sticker", "Library", 30, ""),
-    ("found", "Scientific calculator", "Calculator", "Black", "Black scientific calculator in a hard cover", "Engineering Building", 20, "Initials scratched inside the cover"),
-    ("found", "Folding umbrella", "Umbrella", "Red", "Small red folding umbrella", "Canteen", 8, "One bent rib"),
-    ("lost", "ID lace with keys", "Keys", "Red", "Red lanyard with two keys", "Gymnasium", 50, ""),
-    ("found", "Gray jacket", "Clothing", "Gray", "Gray hooded jacket left on a bench", "Open Grounds", 5, "Name tag sewn on the inside"),
-    ("lost", "Black wallet", "Wallet", "Black", "Black leather wallet, folded", "Canteen", 26, ""),
+    ("lost", "Blue tumbler", "Bottle / Tumbler", "Blue", "Blue insulated tumbler with a cat sticker", "6. STUDENT SERVICES CENTER", 30, ""),
+    ("found", "Scientific calculator", "Calculator", "Black", "Black scientific calculator in a hard cover", "13. CICS BUILDING", 20, "Initials scratched inside the cover"),
+    ("found", "Folding umbrella", "Umbrella", "Red", "Small red folding umbrella", "7. STUDENT CENTER", 8, "One bent rib"),
+    ("lost", "ID lace with keys", "Keys", "Red", "Red lanyard with two keys", "11. FITNESS DEVELOPMENT CENTER", 50, ""),
+    ("found", "Gray jacket", "Clothing", "Gray", "Gray hooded jacket left on a bench", "14. STUDENT CENTER", 5, "Name tag sewn on the inside"),
+    ("lost", "Black wallet", "Wallet", "Black", "Black leather wallet, folded", "7. STUDENT CENTER", 26, ""),
 ]
 
 

@@ -71,6 +71,7 @@ class ReportForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         lost = kind == "lost"
         self.fields["location"].label = "Where you last saw it" if lost else "Where you found it"
+        self.fields["location"].help_text = "Use the number from the official campus map. Not sure? Check the Campus map page."
         self.fields["happened_at"].label = "Date and time last seen" if lost else "Date and time found"
         self.fields["happened_at"].widget.attrs["max"] = timezone.localtime().strftime(DT)
         self.fields["confirm"].label = ("The details above are true." if lost

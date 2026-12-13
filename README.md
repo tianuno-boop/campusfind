@@ -24,9 +24,12 @@ Without DATABASE_URL it falls back to a local SQLite file, so it still runs on y
        python manage.py createsuperuser
 7. Open https://<your-project>.vercel.app and log in. Make OSO accounts staff in /admin/ (Users > Staff status).
 
+## Campus map
+The map is the official Master Development Plan image at core/static/core/campus-map.png (shown unchanged). The 29 locations come from core/campus.py (MAP_LOCATIONS).
+
 ## Things you can change
 - campusfind/settings.py: SCHOOL_EMAIL_DOMAIN, DESK_NAME, CAMPUS_NAME, MATCH_THRESHOLD (55), CLAIMED_VISIBLE_HOURS (24)
-- core/campus.py: categories, colors, campus places and map positions
+- core/campus.py: categories, colors and the 29 campus locations
 - core/matching.py: the score (category 25, words 35, color 15, location 15, timing 10)
 
 ## Real emails

@@ -1,20 +1,43 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Campus map · CampusFind{% endblock %}
 {% block content %}
-<h1>Campus map</h1>
-<p class="lead">Tap a place to see what was lost or found there. The layout is illustrative, not to scale.</p>
-<svg class="map" viewBox="0 0 100 70">
-  <path d="M10 60 H29 V46 H80 V37 M29 46 V14 H79 M14 33 H36 M55 24 V46 M77 59 V46" fill="none" stroke="#cdbfa8" stroke-width="2.5"/>
-  {% for s in spots %}
-  <a href="?place={{ s.name|urlencode }}#items" class="spot {% if s.name == place %}selected{% endif %}" aria-label="{{ s.name }}, {{ s.count }} items">
-    <rect x="{{ s.rx }}" y="{{ s.ry }}" width="20" height="10" rx="2"/>
-    <text x="{{ s.tx }}" y="{{ s.ty }}">{{ s.name }}</text>
-    {% if s.count %}<circle cx="{{ s.cx }}" cy="{{ s.cy }}" r="2.6" fill="#b3141f"/><text class="count" x="{{ s.cx }}" y="{{ s.cty }}">{{ s.count }}</text>{% endif %}
-  </a>
-  {% endfor %}
-</svg>
-<h2 id="items">{% if place %}{{ place }} ({{ here|length }}){% else %}Select a place{% endif %}</h2>
-<div class="grid">
-  {% for item in here %}{% include "_card.html" %}{% empty %}{% if place %}<p>Nothing reported here.</p>{% endif %}{% endfor %}
-</div>
+<h1>Official Campus Map – BatStateU Alangilan Campus</h1>
+<p class="lead">Refer to the numbered campus map to identify building locations.</p>
+<section class="card mapbox" aria-label="Campus map viewer">
+  <div class="map-tools" role="group" aria-label="Zoom controls">
+    <button type="button" class="button ghost small" id="zout" aria-label="Zoom out">−</button>
+    <button type="button" class="button ghost small" id="zin" aria-label="Zoom in">+</button>
+    <button type="button" class="button ghost small" id="zfit">Fit to screen</button>
+    <a class="button ghost small" href="{% static 'core/campus-map.png' %}" target="_blank" rel="noopener">Open full image</a>
+    <span class="muted" id="zlabel" aria-live="polite">Fit to screen</span>
+  </div>
+  <div class="map-view" id="mapview" tabindex="0" aria-label="Scrollable campus map">
+    <img id="mapimg" src="{% static 'core/campus-map.png' %}" width="877" height="1240" alt="Master Development Plan of Barangay Alangilan, Batangas City. Numbered campus locations 1 to 29 with roadways, walkways, green spaces and a legend. The full list of locations is below the map.">
+  </div>
+  <p class="muted">Use + to zoom in and read the building numbers. Scroll or drag to move around the zoomed map.</p>
+</section>
+<h2 id="items">Locations 1–29</h2>
+<p class="muted">Select a location to see the items reported there.</p>
+<ol class="loc-list">
+  {% for p in places %}<li><a href="?place={{ p.label|urlencode }}#here" {% if p.label == place %}aria-current="true"{% endif %}>{{ p.label }}</a>{% if p.count %} <span class="chip">{{ p.count }} open</span>{% endif %}</li>{% endfor %}
+</ol>
+{% if place %}
+<h2 id="here">{{ place }} ({{ here|length }})</h2>
+<div class="grid">{% for item in here %}{% include "_card.html" %}{% empty %}<p class="empty">Nothing reported at this location.</p>{% endfor %}</div>
+{% endif %}
+<script>
+(function(){
+  var img=document.getElementById("mapimg"),view=document.getElementById("mapview"),label=document.getElementById("zlabel");
+  var zoom=0,steps=[0,1.5,2,3,4];            /* 0 = fit the whole map on screen */
+  function apply(){
+    if(zoom===0){img.className="";img.style.width="";label.textContent="Fit to screen";}
+    else{img.className="zoomed";img.style.width=(steps[zoom]*100)+"%";label.textContent=Math.round(steps[zoom]*100)+"%";}
+  }
+  document.getElementById("zin").onclick=function(){if(zoom<steps.length-1){zoom++;apply();}};
+  document.getElementById("zout").onclick=function(){if(zoom>0){zoom--;apply();}};
+  document.getElementById("zfit").onclick=function(){zoom=0;apply();view.scrollTo(0,0);};
+  apply();
+})();
+</script>
 {% endblock %}

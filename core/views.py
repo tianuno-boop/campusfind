@@ -12,7 +12,7 @@ from django.db.models import Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .campus import CATEGORIES, LOCATIONS
+from .campus import CATEGORIES, LEGACY_LOCATIONS, LOCATIONS
 from .forms import LoginForm, ReportForm, SignUpForm
 from .models import Item, ItemPhoto, Match, shrink
 from .notifications import send_login_notice, send_welcome
@@ -100,24 +100,24 @@ def browse(request):
     for term in q.split():
         items = items.filter(Q(name__icontains=term) | Q(description__icontains=term)
                              | Q(color__icontains=term) | Q(category__icontains=term))
+    old = set(Item.objects.filter(location__in=LEGACY_LOCATIONS).values_list("location", flat=True))
+    locations = [n for n, _, _ in LOCATIONS] + sorted(old)   # old place names appear only if a record uses them
     page = Paginator(items, 12).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)
     return render(request, "browse.html", {
         "page": page, "qs": params.urlencode(), "kind": kind, "category": category, "location": location, "q": q,
-        "categories": CATEGORIES, "locations": [n for n, _, _ in LOCATIONS]})
+        "categories": CATEGORIES, "locations": locations})
 
 
 @login_required
 def campus_map(request):
-    open_items = Item.objects.visible().filter(status="open")
-    spots = []
-    for name, x, y in LOCATIONS:
-        spots.append({"name": name, "count": open_items.filter(location=name).count(),
-                      "rx": x - 10, "ry": y - 5, "tx": x, "ty": y + 1, "cx": x + 9, "cy": y - 4.5, "cty": y - 3.8})
+    visible = Item.objects.visible()
+    open_items = visible.filter(status="open")
+    places = [{"label": label, "count": open_items.filter(location=label).count()} for label, _, _ in LOCATIONS]
     place = request.GET.get("place", "")
-    here = Item.objects.visible().filter(location=place) if place else None
-    return render(request, "map.html", {"spots": spots, "place": place, "here": here})
+    here = visible.filter(location=place) if place else None
+    return render(request, "map.html", {"places": places, "place": place, "here": here})
 
 
 @login_required
