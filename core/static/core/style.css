@@ -14,7 +14,7 @@ p{margin:0 0 .75rem}a{color:var(--red-dark)}
 .site-header{background:var(--red);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .bar{max-width:1140px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}.brand span{display:flex;flex-direction:column;line-height:1.15}.brand small{font-size:.75rem;opacity:.9}.brand b{font-size:1.25rem}
-.logo{width:34px;height:34px}
+.logo{width:44px;height:44px;border-radius:10px;background:#fff;padding:3px;object-fit:contain;flex:none}
 .bar nav{display:flex;align-items:center;gap:2px;flex-wrap:wrap;justify-content:flex-end}
 .bar nav a,.linkbtn{color:#fff;text-decoration:none;padding:8px 11px;border-radius:999px;font-size:.93rem;background:none;border:0;font-family:inherit;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px}
 .bar nav a:hover,.linkbtn:hover{background:rgba(255,255,255,.16)}
