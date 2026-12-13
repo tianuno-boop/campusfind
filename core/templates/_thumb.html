@@ -1,1 +1,1 @@
-{% load core_extras %}<div class="thumb"><img src="{{ item.photo_url }}" alt="Photo of {{ item.name }}" loading="lazy"></div>
+{% load core_extras %}<div class="thumb">{% if item.has_photo %}<img src="{{ item.photo_url }}" alt="Photo of {{ item.name }}" loading="lazy">{% else %}<div class="nophoto"><span aria-hidden="true">{{ item.category|icon }}</span><small>No photo added</small></div>{% endif %}</div>

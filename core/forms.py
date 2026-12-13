@@ -56,19 +56,20 @@ class ReportForm(forms.ModelForm):
     location = forms.ChoiceField(choices=choices([n for n, _, _ in LOCATIONS]))
     happened_at = forms.DateTimeField(input_formats=[DT],
                                       widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format=DT))
-    photo = forms.ImageField(label="Photo of the item")
+    photo = forms.ImageField(label="Photo of the item")   # required for found items, optional for missing ones
     confirm = forms.BooleanField()
-    field_order = ["name", "category", "color", "location", "happened_at", "photo", "description", "secret", "confirm"]
+    field_order = ["name", "category", "color", "location", "happened_at", "photo", "description", "confirm"]
 
     class Meta:
         model = Item
-        fields = ["name", "category", "color", "location", "happened_at", "description", "secret"]
+        fields = ["name", "category", "color", "location", "happened_at", "description"]
         widgets = {"description": forms.Textarea(attrs={"rows": 3, "placeholder": "Brand, size, stickers..."}),
                    "name": forms.TextInput(attrs={"placeholder": "e.g. Blue tumbler"})}
-        labels = {"name": "Item name", "description": "Public description"}
+        labels = {"name": "Item name", "description": "Description"}
 
-    def __init__(self, *args, kind, **kwargs):
+    def __init__(self, *args, kind, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.kind, self.user = kind, user
         lost = kind == "lost"
         self.fields["location"].label = "Where you last saw it" if lost else "Where you found it"
         self.fields["location"].help_text = "Use the number from the official campus map. Not sure? Check the Campus map page."
@@ -76,15 +77,30 @@ class ReportForm(forms.ModelForm):
         self.fields["happened_at"].widget.attrs["max"] = timezone.localtime().strftime(DT)
         self.fields["confirm"].label = ("The details above are true." if lost
                                         else f"I have turned this item over to the {settings.DESK_NAME}.")
-        self.fields["photo"].help_text = "A photo of the item, or one that looks just like it." if lost else ""
-        if lost:
-            del self.fields["secret"]
-        else:
-            self.fields["secret"].label = f"Private detail for checking ownership (only the {settings.DESK_NAME} sees this)"
-            self.fields["secret"].widget.attrs["placeholder"] = "e.g. initials inside the cover"
+        if lost:   # a photo helps the matching but is not needed to report a missing item
+            self.fields["photo"].required = False
+            self.fields["photo"].label = "Photo of the item (optional)"
+            self.fields["photo"].help_text = "Add one if you have it, or a photo of an item that looks just like yours."
 
     def clean_happened_at(self):
         value = self.cleaned_data["happened_at"]
         if value > timezone.now() + timezone.timedelta(minutes=5):
             raise forms.ValidationError("The date and time cannot be in the future.")
         return value
+
+    def clean(self):
+        data = super().clean()
+        if not self.user or self.errors.get("name") or self.errors.get("category"):
+            return data
+        mine = Item.objects.filter(reporter=self.user, kind=self.kind)
+        name, category = (data.get("name") or "").strip(), data.get("category")
+        if name and category and mine.filter(status="open", name__iexact=name, category=category).exists():
+            raise forms.ValidationError(
+                f"You already have an open report for \"{name}\" in the {category} category. "
+                "Check My alerts (or Browse) instead of reporting the same item again.")
+        since = timezone.now() - timezone.timedelta(minutes=settings.REPORT_WINDOW_MINUTES)
+        if Item.objects.filter(reporter=self.user, created_at__gte=since).count() >= settings.REPORT_LIMIT:
+            raise forms.ValidationError(
+                f"You've sent several reports in a short time. Please wait about {settings.REPORT_WINDOW_MINUTES} "
+                "minutes before sending another.")
+        return data

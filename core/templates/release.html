@@ -5,7 +5,7 @@
 <form method="post" class="card single">
   {% csrf_token %}
   {% include "_thumb.html" %}
-  <p class="callout">Private detail to check: <b>{{ item.secret|default:"none recorded" }}</b></p>
+  <p class="callout">Ask the claimant to describe the item and check their school ID before releasing it.</p>
   <div class="field"><label for="lost">Claimant's report</label>
     <select name="lost" id="lost"><option value="">Walk-in (no online report)</option>
     {% for m in owners %}<option value="{{ m.lost_id }}">{{ m.lost.reporter.first_name|default:m.lost.reporter.username }} — {{ m.lost.name }} ({{ m.percent }}%)</option>{% endfor %}</select></div>

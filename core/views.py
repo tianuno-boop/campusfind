@@ -11,8 +11,9 @@ from django.db import transaction
 from django.db.models import Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
-from .campus import CATEGORIES, LEGACY_LOCATIONS, LOCATIONS
+from .campus import CATEGORIES, LEGACY_LOCATIONS, LOCATIONS, MAP_H, MAP_W
 from .forms import LoginForm, ReportForm, SignUpForm
 from .models import Item, ItemPhoto, Match, shrink
 from .notifications import send_login_notice, send_welcome
@@ -66,7 +67,7 @@ def home(request):
              "found": items.filter(kind="found", status="open").count(),
              "claimed": items.filter(kind="found", status="claimed").count()}
     steps = [
-        ("Report", f"Lost something? Describe it, add a photo, and say where and when you last had it. "
+        ("Report", f"Lost something? Describe it, add a photo if you have one, and say where and when you last had it. "
                    f"Found something? Bring it to the {settings.DESK_NAME} and register it."),
         ("Match", "The system compares lost and found reports and shows a compatibility percentage."),
         ("Get alerted", "We email your school address when a possible match appears. Matches also show under My alerts."),
@@ -113,23 +114,38 @@ def browse(request):
 @login_required
 def campus_map(request):
     visible = Item.objects.visible()
-    open_items = visible.filter(status="open")
-    places = [{"label": label, "count": open_items.filter(location=label).count()} for label, _, _ in LOCATIONS]
+    by_place = {}
+    for it in visible.order_by("-happened_at"):
+        by_place.setdefault(it.location, []).append(it)
+    places, pins = [], {}
+    for n, (label, x, y) in enumerate(LOCATIONS, start=1):
+        items = by_place.get(label, [])
+        count = sum(1 for it in items if it.status == "open")
+        places.append({"n": n, "label": label, "count": count,
+                       "left": round(x / MAP_W * 100, 2), "top": round(y / MAP_H * 100, 2)})
+        pins[label] = [{"name": it.name, "kind": it.kind, "claimed": it.status == "claimed", "code": it.code,
+                        "when": timezone.localtime(it.happened_at).strftime("%b %d, %I:%M %p").replace(" 0", " ")}
+                       for it in items[:8]] + ([{"more": len(items) - 8}] if len(items) > 8 else [])
     place = request.GET.get("place", "")
     here = visible.filter(location=place) if place else None
-    return render(request, "map.html", {"places": places, "place": place, "here": here})
+    return render(request, "map.html", {"places": places, "pins": pins, "place": place, "here": here})
 
 
 @login_required
 def report(request, kind):
-    form = ReportForm(request.POST or None, request.FILES or None, kind=kind)
+    initial = {}
+    if request.GET.get("location") in {name for name, _, _ in LOCATIONS}:   # opened from the map
+        initial["location"] = request.GET["location"]
+    form = ReportForm(request.POST or None, request.FILES or None, kind=kind, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         item = form.save(commit=False)
         item.kind, item.reporter = kind, request.user
-        photo_bytes = shrink(form.cleaned_data["photo"])
+        upload = form.cleaned_data.get("photo")
+        photo_bytes = shrink(upload) if upload else None
         with transaction.atomic():
             item.save()  # saving runs the matching and sends the match emails
-            ItemPhoto.objects.create(item=item, data=photo_bytes)
+            if photo_bytes:
+                ItemPhoto.objects.create(item=item, data=photo_bytes)
         found = Match.objects.filter(lost=item) if kind == "lost" else Match.objects.filter(found=item)
         count, best = found.count(), found.aggregate(b=Max("percent"))["b"]
         if kind == "lost":

@@ -4,7 +4,7 @@
 {% block content %}
 <h1>Official Campus Map – BatStateU Alangilan Campus</h1>
 <p class="lead">Refer to the numbered campus map to identify building locations.</p>
-<section class="card mapbox" aria-label="Campus map viewer">
+<section class="card mapbox" aria-label="Interactive campus map">
   <div class="map-tools" role="group" aria-label="Zoom controls">
     <button type="button" class="button ghost small" id="zout" aria-label="Zoom out">−</button>
     <button type="button" class="button ghost small" id="zin" aria-label="Zoom in">+</button>
@@ -12,10 +12,22 @@
     <a class="button ghost small" href="{% static 'core/campus-map.png' %}" target="_blank" rel="noopener">Open full image</a>
     <span class="muted" id="zlabel" aria-live="polite">Fit to screen</span>
   </div>
-  <div class="map-view" id="mapview" tabindex="0" aria-label="Scrollable campus map">
-    <img id="mapimg" src="{% static 'core/campus-map.png' %}" width="877" height="1240" alt="Master Development Plan of Barangay Alangilan, Batangas City. Numbered campus locations 1 to 29 with roadways, walkways, green spaces and a legend. The full list of locations is below the map.">
+  <div class="map-view" id="mapview" aria-label="Campus map. Select a numbered marker to see its location.">
+    <div class="map-stage" id="stage">
+      <img id="mapimg" src="{% static 'core/campus-map.png' %}" width="877" height="1240" alt="Master Development Plan of Barangay Alangilan, Batangas City, with numbered campus locations 1 to 29. The same locations are listed below the map." draggable="false">
+      {% for p in places %}<a class="pin {% if p.count %}has-items{% endif %}{% if p.label == place %} on{% endif %}" href="?place={{ p.label|urlencode }}#here" data-place="{{ p.label }}" style="left:{{ p.left }}%;top:{{ p.top }}%" aria-label="{{ p.label }}{% if p.count %}, {{ p.count }} open report{{ p.count|pluralize }}{% endif %}"><span>{{ p.n }}</span></a>{% endfor %}
+    </div>
   </div>
-  <p class="muted">Use + to zoom in and read the building numbers. Scroll or drag to move around the zoomed map.</p>
+  <p class="muted">Select a numbered marker to see what was reported there. Use + to zoom in; scroll or drag to move around. Gold markers have open reports.</p>
+  <div class="pin-panel" id="panel" role="region" aria-live="polite" aria-label="Selected location" hidden>
+    <h3 id="ptitle"></h3>
+    <ul class="pin-items" id="pitems"></ul>
+    <div class="actions">
+      <a class="button small" id="plost" href="#">I lost something here</a>
+      <a class="button ghost small" id="pfound" href="#">I found something here</a>
+      <a class="button ghost small" id="pbrowse" href="#">See all reports here</a>
+    </div>
+  </div>
 </section>
 <h2 id="items">Locations 1–29</h2>
 <p class="muted">Select a location to see the items reported there.</p>
@@ -26,18 +38,53 @@
 <h2 id="here">{{ place }} ({{ here|length }})</h2>
 <div class="grid">{% for item in here %}{% include "_card.html" %}{% empty %}<p class="empty">Nothing reported at this location.</p>{% endfor %}</div>
 {% endif %}
+{{ pins|json_script:"pin-data" }}
 <script>
 (function(){
-  var img=document.getElementById("mapimg"),view=document.getElementById("mapview"),label=document.getElementById("zlabel");
+  var view=document.getElementById("mapview"),stage=document.getElementById("stage"),label=document.getElementById("zlabel");
+  var panel=document.getElementById("panel"),data=JSON.parse(document.getElementById("pin-data").textContent);
   var zoom=0,steps=[0,1.5,2,3,4];            /* 0 = fit the whole map on screen */
   function apply(){
-    if(zoom===0){img.className="";img.style.width="";label.textContent="Fit to screen";}
-    else{img.className="zoomed";img.style.width=(steps[zoom]*100)+"%";label.textContent=Math.round(steps[zoom]*100)+"%";}
+    if(zoom===0){stage.style.width="";stage.classList.remove("zoomed");label.textContent="Fit to screen";}
+    else{stage.classList.add("zoomed");stage.style.width=(steps[zoom]*100)+"%";label.textContent=Math.round(steps[zoom]*100)+"%";}
   }
   document.getElementById("zin").onclick=function(){if(zoom<steps.length-1){zoom++;apply();}};
   document.getElementById("zout").onclick=function(){if(zoom>0){zoom--;apply();}};
   document.getElementById("zfit").onclick=function(){zoom=0;apply();view.scrollTo(0,0);};
   apply();
+
+  /* drag to pan (touch screens already scroll natively); a click on a marker is not a drag */
+  var drag=null,moved=false;
+  view.addEventListener("pointerdown",function(e){if(e.pointerType!=="mouse"||e.button!==0)return;drag={x:e.clientX,y:e.clientY,l:view.scrollLeft,t:view.scrollTop};moved=false;});
+  window.addEventListener("pointermove",function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>4){moved=true;view.classList.add("dragging");}
+    if(moved){view.scrollLeft=drag.l-dx;view.scrollTop=drag.t-dy;}});
+  window.addEventListener("pointerup",function(){drag=null;view.classList.remove("dragging");});
+  view.addEventListener("click",function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);
+
+  function q(name){return "?location="+encodeURIComponent(name);}
+  function show(name,pin){
+    document.querySelectorAll(".pin.on").forEach(function(p){p.classList.remove("on");});
+    pin.classList.add("on");
+    document.getElementById("ptitle").textContent=name;
+    var ul=document.getElementById("pitems");ul.textContent="";
+    var items=data[name]||[];
+    if(!items.length){var li=document.createElement("li");li.className="muted";li.textContent="Nothing reported here yet.";ul.appendChild(li);}
+    items.forEach(function(it){var li=document.createElement("li");
+      if(it.more){li.className="muted";li.textContent="+ "+it.more+" more (see all reports here)";}
+      else{var t=document.createElement("span");t.className="tag "+(it.claimed?"claimed":it.kind);t.textContent=it.claimed?"Claimed":(it.kind==="lost"?"Missing":"Found");
+        li.appendChild(t);li.appendChild(document.createTextNode(" "+it.name+" · "+it.when));}
+      ul.appendChild(li);});
+    document.getElementById("plost").href="{% url 'report_lost' %}"+q(name);
+    document.getElementById("pfound").href="{% url 'report_found' %}"+q(name);
+    document.getElementById("pbrowse").href="{% url 'browse' %}"+q(name);
+    panel.hidden=false;
+    panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  document.querySelectorAll(".pin").forEach(function(pin){
+    pin.addEventListener("click",function(e){e.preventDefault();show(pin.dataset.place,pin);});
+  });
+  var first=document.querySelector(".pin.on");if(first)show(first.dataset.place,first);
 })();
 </script>
 {% endblock %}

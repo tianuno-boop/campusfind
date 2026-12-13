@@ -25,10 +25,12 @@ Without DATABASE_URL it falls back to a local SQLite file, so it still runs on y
 7. Open https://<your-project>.vercel.app and log in. Make OSO accounts staff in /admin/ (Users > Staff status).
 
 ## Campus map
-The map is the official Master Development Plan image at core/static/core/campus-map.png (shown unchanged). The 29 locations come from core/campus.py (MAP_LOCATIONS).
+The map is the official Master Development Plan image at core/static/core/campus-map.png (shown unchanged). The 29 locations come from core/campus.py (MAP_LOCATIONS): each has a name and the x, y pixel position of its printed number on the image. The Campus map page draws a clickable numbered marker at each position. Selecting one shows the items reported there and links to report a lost or found item at that spot. If you replace the image, update the x, y values (and MAP_W / MAP_H).
 
 ## Things you can change
-- campusfind/settings.py: SCHOOL_EMAIL_DOMAIN, DESK_NAME, CAMPUS_NAME, MATCH_THRESHOLD (55), CLAIMED_VISIBLE_HOURS (24)
+- campusfind/settings.py: SCHOOL_EMAIL_DOMAIN, DESK_NAME, CAMPUS_NAME, MATCH_THRESHOLD (55), CLAIMED_VISIBLE_HOURS (24), REPORT_LIMIT (5) and REPORT_WINDOW_MINUTES (10)
+- Reports: a photo is optional for missing items and required for found items. A user cannot open a second report of the same kind with the same item name and category while the first is still open, and is limited to REPORT_LIMIT new reports per REPORT_WINDOW_MINUTES.
+- The old "private detail" field is no longer used. Its database column is kept so no data is lost.
 - core/campus.py: categories, colors and the 29 campus locations
 - core/matching.py: the score (category 25, words 35, color 15, location 15, timing 10)
 

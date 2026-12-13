@@ -11,16 +11,15 @@
 </section>
 <table class="stack-table">
   <caption class="sr">Found items and their possible owners</caption>
-  <thead><tr><th scope="col">Found item</th><th scope="col">Private detail</th><th scope="col">Possible owners</th><th scope="col">Action</th></tr></thead>
+  <thead><tr><th scope="col">Found item</th><th scope="col">Possible owners</th><th scope="col">Action</th></tr></thead>
   <tbody>
   {% for item in found %}
   <tr>
     <td data-label="Found item"><b>{{ item.name }}</b> <span class="code">{{ item.code }}</span><br>{{ item.location }}, {{ item.happened_at|date:"M j, g:i A" }}<br><span class="muted">Registered by {{ item.reporter.first_name|default:item.reporter.username }}</span></td>
-    <td data-label="Private detail">{{ item.secret|default:"None recorded" }}</td>
     <td data-label="Possible owners">{% for m in item.found_matches.all %}{% if m.lost.status == "open" %}<div class="owner"><b>{{ m.lost.reporter.first_name|default:m.lost.reporter.username }}</b> · {{ m.lost.name }} <span class="chip">{{ m.percent }}%</span><br><span class="muted">{{ m.lost.reporter.email }}</span></div>{% endif %}{% empty %}<span class="muted">None yet</span>{% endfor %}</td>
     <td data-label="Action">{% if item.status == "claimed" %}{% include "_tag.html" %}{% else %}<a class="button small" href="{% url 'release' item.pk %}">Verify and release</a>{% endif %}</td>
   </tr>
-  {% empty %}<tr><td colspan="4" class="empty">No items on hand.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="3" class="empty">No items on hand.</td></tr>{% endfor %}
   </tbody>
 </table>
 {% endblock %}
