@@ -11,6 +11,7 @@ from django.db import transaction
 from django.db.models import Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from .campus import CATEGORIES, LEGACY_LOCATIONS, LOCATIONS, MAP_H, MAP_W
@@ -216,3 +217,17 @@ def photo(request, pk):
 def google_verification(request):
     """Proves to Google Search Console that this site is ours (HTML file method)."""
     return HttpResponse("google-site-verification: google8d059df089f83660.html", content_type="text/html")
+
+
+def sitemap(request):
+    """Only the public pages. Everything else needs a school login, so Google cannot see it."""
+    urls = [request.build_absolute_uri(reverse(n)) for n in ("home", "login", "signup")]
+    body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    return HttpResponse(xml, content_type="application/xml")
+
+
+def robots(request):
+    text = ("User-agent: *\nAllow: /$\nAllow: /login/\nAllow: /signup/\nDisallow: /\n\n"
+            f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}\n")
+    return HttpResponse(text, content_type="text/plain")
