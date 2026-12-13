@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Campus map · CampusFind{% endblock %}
+{% block content %}
+<h1>Campus map</h1>
+<p class="lead">Tap a place to see what was lost or found there. The layout is illustrative, not to scale.</p>
+<svg class="map" viewBox="0 0 100 70">
+  <path d="M10 60 H29 V46 H80 V37 M29 46 V14 H79 M14 33 H36 M55 24 V46 M77 59 V46" fill="none" stroke="#cdbfa8" stroke-width="2.5"/>
+  {% for s in spots %}
+  <a href="?place={{ s.name|urlencode }}#items" class="spot {% if s.name == place %}selected{% endif %}" aria-label="{{ s.name }}, {{ s.count }} items">
+    <rect x="{{ s.rx }}" y="{{ s.ry }}" width="20" height="10" rx="2"/>
+    <text x="{{ s.tx }}" y="{{ s.ty }}">{{ s.name }}</text>
+    {% if s.count %}<circle cx="{{ s.cx }}" cy="{{ s.cy }}" r="2.6" fill="#b1121f"/><text class="count" x="{{ s.cx }}" y="{{ s.cty }}">{{ s.count }}</text>{% endif %}
+  </a>
+  {% endfor %}
+</svg>
+<h2 id="items">{% if place %}{{ place }} ({{ here|length }}){% else %}Select a place{% endif %}</h2>
+<div class="grid">
+  {% for item in here %}{% include "_card.html" %}{% empty %}{% if place %}<p>Nothing reported here.</p>{% endif %}{% endfor %}
+</div>
+{% endblock %}

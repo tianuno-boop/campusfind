@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}My alerts · CampusFind{% endblock %}
+{% block content %}
+<h1>My alerts</h1>
+<p class="lead">Possible matches for your missing-item reports. We also email you when a new one appears.</p>
+{% for row in rows %}
+{% with report=row.report %}
+<h2>{{ report.name }} {% include "_tag.html" with item=report %} <small class="code-small">{{ report.code }}</small></h2>
+{% if row.matches %}
+<div class="grid">
+  {% for m in row.matches %}{% with item=m.found %}
+  <article class="card">
+    <span class="percent">{{ m.percent }}%</span> compatible
+    <div class="meter"><i style="width:{{ m.percent }}%"></i></div>
+    {% include "_thumb.html" %}{% include "_tag.html" %}
+    <h3>{{ item.name }}</h3>
+    <p>{{ item.description }}</p>
+    <p>📍 Found at {{ item.location }}, {{ item.happened_at|date:"M j, g:i A" }}</p>
+    <p>✓ {{ m.reasons|join:" · " }}</p>
+    <p><b>Claim it at the {{ DESK_NAME }}.</b> Bring your school ID and describe a unique detail.</p>
+  </article>
+  {% endwith %}{% endfor %}
+</div>
+{% else %}<p>No likely match yet. We keep comparing as new found items arrive.</p>{% endif %}
+{% endwith %}
+{% empty %}
+<p>You have no missing-item reports. <a href="{% url 'report_lost' %}">Report a missing item</a></p>
+{% endfor %}
+{% endblock %}

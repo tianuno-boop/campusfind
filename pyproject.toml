@@ -1,0 +1,14 @@
+[project]
+name = "campusfind"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.1,<5.3",
+    "Pillow>=10.4",
+    "whitenoise>=6.7",
+    "psycopg[binary]>=3.2",
+]
+
+[tool.vercel.scripts]
+# Creates/updates the database tables on every deploy.
+build = "python manage.py migrate --noinput"

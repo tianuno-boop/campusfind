@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ DESK_NAME }} desk · CampusFind{% endblock %}
+{% block content %}
+<h1>{{ DESK_NAME }} desk</h1>
+<p class="lead">Verify owners and release items. Claimed items stay visible for 24 hours, then disappear. <a href="/admin/">Full admin</a></p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Found item</th><th>Private detail</th><th>Possible owners</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for item in found %}
+  <tr>
+    <td><b>{{ item.name }}</b> <small>{{ item.code }}</small><br>{{ item.location }}<br>{{ item.happened_at|date:"M j, g:i A" }}<br><small>Registered by {{ item.reporter.first_name|default:item.reporter.username }}</small></td>
+    <td>{{ item.secret|default:"none recorded" }}</td>
+    <td>{% for m in item.found_matches.all %}{% if m.lost.status == "open" %}{{ m.lost.reporter.first_name|default:m.lost.reporter.username }}: {{ m.lost.name }} ({{ m.percent }}%)<br><small>{{ m.lost.reporter.email }}</small><br>{% endif %}{% empty %}none{% endfor %}</td>
+    <td>{% if item.status == "claimed" %}{% include "_tag.html" %}{% else %}<a class="button" href="{% url 'release' item.pk %}">Verify and release</a>{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="4">No items on hand.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,1 @@
+{% if item.status == "claimed" %}<span class="tag claimed">✔ Claimed</span>{% elif item.kind == "lost" %}<span class="tag lost">Missing</span>{% else %}<span class="tag found">Found: at {{ DESK_NAME }}</span>{% endif %}

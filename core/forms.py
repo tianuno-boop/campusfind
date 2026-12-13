@@ -1,0 +1,88 @@
+from django import forms
+from django.conf import settings
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.models import User
+from django.utils import timezone
+
+from .campus import CATEGORIES, COLORS, LOCATIONS
+from .models import Item
+
+DOMAIN = settings.SCHOOL_EMAIL_DOMAIN
+DT = "%Y-%m-%dT%H:%M"
+
+
+def choices(values):
+    return [("", "Choose...")] + [(v, v) for v in values]
+
+
+class SignUpForm(UserCreationForm):
+    first_name = forms.CharField(label="Your name", max_length=60)
+    email = forms.EmailField(label="School email", help_text=f"Must end in @{DOMAIN}")
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("first_name", "email")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if not email.endswith("@" + DOMAIN):
+            raise forms.ValidationError(f"Use your school email ending in @{DOMAIN}.")
+        if User.objects.filter(username__iexact=email).exists():
+            raise forms.ValidationError("An account with this email already exists. Log in instead.")
+        return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.username = user.email = self.cleaned_data["email"]
+        if commit:
+            user.save()
+        return user
+
+
+class LoginForm(AuthenticationForm):
+    username = forms.CharField(label="School email", widget=forms.EmailInput(attrs={"autofocus": True}))
+
+    def clean_username(self):
+        email = self.cleaned_data["username"].strip().lower()
+        if not email.endswith("@" + DOMAIN) and not User.objects.filter(username__iexact=email, is_staff=True).exists():
+            raise forms.ValidationError(f"Use your school email ending in @{DOMAIN}.")
+        return email
+
+
+class ReportForm(forms.ModelForm):
+    category = forms.ChoiceField(choices=choices(CATEGORIES))
+    color = forms.ChoiceField(label="Main color", choices=choices(COLORS))
+    location = forms.ChoiceField(choices=choices([n for n, _, _ in LOCATIONS]))
+    happened_at = forms.DateTimeField(input_formats=[DT],
+                                      widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format=DT))
+    photo = forms.ImageField(label="Photo of the item")
+    confirm = forms.BooleanField()
+    field_order = ["name", "category", "color", "location", "happened_at", "photo", "description", "secret", "confirm"]
+
+    class Meta:
+        model = Item
+        fields = ["name", "category", "color", "location", "happened_at", "description", "secret"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3, "placeholder": "Brand, size, stickers..."}),
+                   "name": forms.TextInput(attrs={"placeholder": "e.g. Blue tumbler"})}
+        labels = {"name": "Item name", "description": "Public description"}
+
+    def __init__(self, *args, kind, **kwargs):
+        super().__init__(*args, **kwargs)
+        lost = kind == "lost"
+        self.fields["location"].label = "Where you last saw it" if lost else "Where you found it"
+        self.fields["happened_at"].label = "Date and time last seen" if lost else "Date and time found"
+        self.fields["happened_at"].widget.attrs["max"] = timezone.localtime().strftime(DT)
+        self.fields["confirm"].label = ("The details above are true." if lost
+                                        else f"I have turned this item over to the {settings.DESK_NAME}.")
+        self.fields["photo"].help_text = "A photo of the item, or one that looks just like it." if lost else ""
+        if lost:
+            del self.fields["secret"]
+        else:
+            self.fields["secret"].label = f"Private detail for checking ownership (only the {settings.DESK_NAME} sees this)"
+            self.fields["secret"].widget.attrs["placeholder"] = "e.g. initials inside the cover"
+
+    def clean_happened_at(self):
+        value = self.cleaned_data["happened_at"]
+        if value > timezone.now() + timezone.timedelta(minutes=5):
+            raise forms.ValidationError("The date and time cannot be in the future.")
+        return value

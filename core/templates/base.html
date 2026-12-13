@@ -1,0 +1,45 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}CampusFind{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+<header>
+  <a class="brand" href="{% url 'home' %}"><span aria-hidden="true">🔎</span>
+    <span><b>CampusFind</b><small>{{ CAMPUS_NAME }}</small></span></a>
+  <nav>
+    <a href="{% url 'home' %}">Start here</a>
+    {% if user.is_authenticated %}
+      <a href="/browse/?kind=found">Browse</a>
+      <a href="{% url 'map' %}">Campus map</a>
+      <a href="{% url 'report_lost' %}">I lost something</a>
+      <a href="{% url 'report_found' %}">I found something</a>
+      <a href="{% url 'alerts' %}">My alerts {% if alert_count %}<span class="badge">{{ alert_count }}</span>{% endif %}</a>
+      {% if user.is_staff %}<a href="{% url 'desk' %}">{{ DESK_NAME }} desk</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">Log out</button></form>
+    {% else %}
+      <a href="{% url 'login' %}">Log in</a>
+      <a href="{% url 'signup' %}">Sign up</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  {% for m in messages %}<p class="msg {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<nav class="tabs" aria-label="Main">
+  <a href="{% url 'home' %}"><span>🏠</span>Home</a>
+  {% if user.is_authenticated %}
+  <a href="/browse/?kind=found"><span>🔍</span>Browse</a>
+  <a href="{% url 'map' %}"><span>🗺️</span>Map</a>
+  <a href="{% url 'alerts' %}"><span>🔔</span><i>Alerts {% if alert_count %}<b class="badge">{{ alert_count }}</b>{% endif %}</i></a>
+  {% if user.is_staff %}<a href="{% url 'desk' %}"><span>🗝️</span>Desk</a>{% else %}<a href="{% url 'report_lost' %}"><span>📝</span>Report</a>{% endif %}
+  {% else %}
+  <a href="{% url 'login' %}"><span>🔑</span>Log in</a><a href="{% url 'signup' %}"><span>✨</span>Sign up</a>
+  {% endif %}
+</nav>
+</body>
+</html>

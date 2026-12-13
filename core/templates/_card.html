@@ -1,0 +1,8 @@
+<article class="card">
+  {% include "_thumb.html" %}
+  {% include "_tag.html" %}
+  <h3>{{ item.name }}</h3>
+  <p>{{ item.description }}</p>
+  <p>📍 {{ item.location }}</p>
+  <p>🕒 {% if item.kind == "lost" %}Last seen{% else %}Found{% endif %} {{ item.happened_at|date:"M j, g:i A" }}</p>
+</article>

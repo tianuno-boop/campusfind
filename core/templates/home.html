@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Lost something on campus?<br>Start here.</h1>
+  <p>One organized place to report, find and return lost items, so posts no longer get buried among unrelated ones.</p>
+  <div class="actions">
+    {% if user.is_authenticated %}
+    <a class="button" href="{% url 'report_lost' %}">I lost something</a>
+    <a class="button ghost" href="{% url 'report_found' %}">I found something</a>
+    <a class="button ghost" href="/browse/?kind=found">Browse items</a>
+    {% else %}
+    <a class="button" href="{% url 'signup' %}">Sign up with your school email</a>
+    <a class="button ghost" href="{% url 'login' %}">Log in</a>
+    {% endif %}
+  </div>
+</section>
+<div class="stats">
+  <div class="card"><b>{{ stats.lost }}</b>missing</div>
+  <div class="card"><b>{{ stats.found }}</b>waiting at {{ DESK_NAME }}</div>
+  <div class="card"><b>{{ stats.claimed }}</b>returned today</div>
+</div>
+<h2>Student orientation: how it works</h2>
+<div class="grid">
+  {% for title, text in steps %}<div class="card"><span class="step-number">{{ forloop.counter }}</span><h3>{{ title }}</h3><p>{{ text }}</p></div>{% endfor %}
+</div>
+<h2>House rules</h2>
+<div class="card">
+  <p>✅ Turn found items over to the {{ DESK_NAME }}. Do not keep them or arrange private meetups.</p>
+  <p>✅ Leave one unique detail out of the public description. It helps prove ownership.</p>
+  <p>✅ Never photograph ID numbers or card numbers. Cover them first.</p>
+</div>
+{% endblock %}

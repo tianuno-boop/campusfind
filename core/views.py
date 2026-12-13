@@ -1,0 +1,177 @@
+from functools import wraps
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import Max, Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .campus import CATEGORIES, LOCATIONS
+from .forms import LoginForm, ReportForm, SignUpForm
+from .models import Item, ItemPhoto, Match, shrink
+from .notifications import send_login_notice, send_welcome
+
+FOUND_LIST = "/browse/?kind=found"
+
+
+def staff_required(view):
+    """Admin domain: only staff accounts (the OSO desk) get through."""
+    @login_required
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_staff:
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+# ---------- accounts ----------
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect(FOUND_LIST)
+    form = SignUpForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        login(request, user)
+        send_welcome(user)
+        return redirect(FOUND_LIST)
+    return render(request, "auth.html", {"form": form, "title": "Create your CampusFind account",
+                                         "button": "Sign up", "alt_url": "login",
+                                         "alt_text": "Already have an account? Log in"})
+
+
+class CampusLoginView(LoginView):
+    authentication_form = LoginForm
+    template_name = "auth.html"
+    redirect_authenticated_user = True
+    extra_context = {"title": "Log in to CampusFind", "button": "Log in", "alt_url": "signup",
+                     "alt_text": "New here? Sign up with your school email"}
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        send_login_notice(self.request.user)
+        return response
+
+
+# ---------- viewer domain (students) ----------
+def home(request):
+    items = Item.objects.visible()
+    stats = {"lost": items.filter(kind="lost", status="open").count(),
+             "found": items.filter(kind="found", status="open").count(),
+             "claimed": items.filter(kind="found", status="claimed").count()}
+    steps = [
+        ("Report", f"Lost something? Describe it, add a photo, and say where and when you last had it. "
+                   f"Found something? Bring it to the {settings.DESK_NAME} and register it."),
+        ("Match", "The system compares lost and found reports and shows a compatibility percentage."),
+        ("Get alerted", "We email your school address when a possible match appears. Matches also show under My alerts."),
+        ("Claim", f"Go to the {settings.DESK_NAME}, prove the item is yours, and it is marked Claimed."),
+    ]
+    return render(request, "home.html", {"stats": stats, "steps": steps})
+
+
+@login_required
+def browse(request):
+    kind, category = request.GET.get("kind", ""), request.GET.get("category", "")
+    location, q = request.GET.get("location", ""), request.GET.get("q", "").strip()
+    items = Item.objects.visible()
+    if kind in ("lost", "found"):
+        items = items.filter(kind=kind)
+    if category:
+        items = items.filter(category=category)
+    if location:
+        items = items.filter(location=location)
+    for term in q.split():
+        items = items.filter(Q(name__icontains=term) | Q(description__icontains=term)
+                             | Q(color__icontains=term) | Q(category__icontains=term))
+    return render(request, "browse.html", {
+        "items": items, "kind": kind, "category": category, "location": location, "q": q,
+        "categories": CATEGORIES, "locations": [n for n, _, _ in LOCATIONS]})
+
+
+@login_required
+def campus_map(request):
+    open_items = Item.objects.visible().filter(status="open")
+    spots = []
+    for name, x, y in LOCATIONS:
+        spots.append({"name": name, "count": open_items.filter(location=name).count(),
+                      "rx": x - 10, "ry": y - 5, "tx": x, "ty": y + 1, "cx": x + 9, "cy": y - 4.5, "cty": y - 3.8})
+    place = request.GET.get("place", "")
+    here = Item.objects.visible().filter(location=place) if place else None
+    return render(request, "map.html", {"spots": spots, "place": place, "here": here})
+
+
+@login_required
+def report(request, kind):
+    form = ReportForm(request.POST or None, request.FILES or None, kind=kind)
+    if request.method == "POST" and form.is_valid():
+        item = form.save(commit=False)
+        item.kind, item.reporter = kind, request.user
+        photo_bytes = shrink(form.cleaned_data["photo"])
+        with transaction.atomic():
+            item.save()  # saving runs the matching and sends the match emails
+            ItemPhoto.objects.create(item=item, data=photo_bytes)
+        found = Match.objects.filter(lost=item) if kind == "lost" else Match.objects.filter(found=item)
+        count, best = found.count(), found.aggregate(b=Max("percent"))["b"]
+        if kind == "lost":
+            text = f"Report saved. Your tracking code is {item.code}. "
+            text += (f"We found {count} possible match(es). Best: {best}%." if count else
+                     "No likely match yet. We'll email you when one appears.")
+            messages.success(request, text)
+            return redirect("alerts")
+        messages.success(request, "Report saved. " + (
+            f"It matches {count} missing-item report(s). Best: {best}%. Their owners were emailed."
+            if count else "No likely match yet. The system keeps comparing new reports."))
+        return redirect(FOUND_LIST)
+    return render(request, "report.html", {"form": form, "kind": kind})
+
+
+@login_required
+def alerts(request):
+    reports = Item.objects.visible().filter(kind="lost", reporter=request.user).prefetch_related("matches__found")
+    visible_ids = set(Item.objects.visible().values_list("id", flat=True))
+    rows = []
+    for r in reports:
+        shown = [m for m in r.matches.all()
+                 if m.found_id in visible_ids and (m.found.status == "open" or r.status == "claimed")]
+        rows.append({"report": r, "matches": shown})
+    return render(request, "alerts.html", {"rows": rows})
+
+
+# ---------- admin domain (OSO desk) ----------
+@staff_required
+def desk(request):
+    found = (Item.objects.visible().filter(kind="found").select_related("reporter")
+             .prefetch_related("found_matches__lost__reporter"))
+    return render(request, "desk.html", {"found": found})
+
+
+@staff_required
+def release(request, pk):
+    item = get_object_or_404(Item, pk=pk, kind="found", status="open")
+    owners = [m for m in item.found_matches.select_related("lost__reporter") if m.lost.status == "open"]
+    error = ""
+    if request.method == "POST":
+        if not request.POST.get("verified"):
+            error = "Confirm that you checked the school ID and proof of ownership."
+        else:
+            lost_id = request.POST.get("lost")
+            item.mark_claimed()
+            for m in owners:
+                if str(m.lost_id) == lost_id:
+                    m.lost.mark_claimed()
+            messages.success(request, "Item marked as Claimed.")
+            return redirect("desk")
+    return render(request, "release.html", {"item": item, "owners": owners, "error": error})
+
+
+@login_required
+def photo(request, pk):
+    row = get_object_or_404(ItemPhoto, item_id=pk)
+    response = HttpResponse(bytes(row.data), content_type="image/jpeg")
+    response["Cache-Control"] = "private, max-age=86400"
+    return response

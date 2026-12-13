@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Browse · CampusFind{% endblock %}
+{% block content %}
+<h1>Browse items</h1>
+<p class="lead">Found items waiting for their owners. Don't see yours? <a href="{% url 'report_lost' %}">File a missing-item report</a> and we'll watch for matches.</p>
+<form method="get" class="filters">
+  <input name="q" value="{{ q }}" type="search" placeholder="Search, e.g. black calculator" aria-label="Search">
+  <select name="kind" aria-label="Report type">
+    <option value="">Lost and found</option>
+    <option value="found" {% if kind == "found" %}selected{% endif %}>Found items</option>
+    <option value="lost" {% if kind == "lost" %}selected{% endif %}>Missing items</option>
+  </select>
+  <select name="category" aria-label="Category"><option value="">All categories</option>
+    {% for c in categories %}<option {% if c == category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <select name="location" aria-label="Location"><option value="">All locations</option>
+    {% for l in locations %}<option {% if l == location %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button>Filter</button>
+</form>
+<div class="grid">
+  {% for item in items %}{% include "_card.html" %}
+  {% empty %}<p>No items match. Try fewer filters, or <a href="{% url 'report_lost' %}">file a missing-item report</a>.</p>{% endfor %}
+</div>
+{% endblock %}

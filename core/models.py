@@ -1,0 +1,96 @@
+import random
+from datetime import timedelta
+from io import BytesIO
+
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+from django.urls import reverse
+from django.utils import timezone
+from PIL import Image, ImageOps
+
+
+class ItemQuerySet(models.QuerySet):
+    def visible(self):
+        """Claimed items disappear after CLAIMED_VISIBLE_HOURS."""
+        cutoff = timezone.now() - timedelta(hours=settings.CLAIMED_VISIBLE_HOURS)
+        return self.filter(Q(claimed_at__isnull=True) | Q(claimed_at__gte=cutoff))
+
+
+def make_code():
+    letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    while True:
+        code = "LF-" + "".join(random.choice(letters) for _ in range(6))
+        if not Item.objects.filter(code=code).exists():
+            return code
+
+
+def shrink(file):
+    """Keep uploads small: max 800px, JPEG."""
+    img = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
+    img.thumbnail((800, 800))
+    buf = BytesIO()
+    img.save(buf, "JPEG", quality=80)
+    return buf.getvalue()
+
+
+class Item(models.Model):
+    KINDS = [("lost", "Missing"), ("found", "Found")]
+    STATUSES = [("open", "Open"), ("claimed", "Claimed")]
+
+    kind = models.CharField(max_length=5, choices=KINDS)
+    name = models.CharField(max_length=60)
+    category = models.CharField(max_length=40)
+    color = models.CharField(max_length=20)
+    location = models.CharField(max_length=60)
+    happened_at = models.DateTimeField()           # last seen (lost) or found at (found)
+    description = models.CharField(max_length=300)
+    secret = models.CharField(max_length=150, blank=True)  # private detail: only the desk sees it
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="items")
+    code = models.CharField(max_length=12, unique=True, editable=False)
+    status = models.CharField(max_length=7, choices=STATUSES, default="open")
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = ItemQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-happened_at"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.name} ({self.code})"
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.code = make_code()
+        super().save(*args, **kwargs)
+
+    @property
+    def photo_url(self):
+        return reverse("photo", args=[self.pk])
+
+    def mark_claimed(self):
+        self.status = "claimed"
+        self.claimed_at = timezone.now()
+        self.save(update_fields=["status", "claimed_at"])
+
+
+class Match(models.Model):
+    lost = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="matches")
+    found = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="found_matches")
+    percent = models.PositiveSmallIntegerField()
+    reasons = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-percent"]
+        unique_together = ("lost", "found")
+
+    def __str__(self):
+        return f"{self.lost.name} ~ {self.found.name} ({self.percent}%)"
+
+
+class ItemPhoto(models.Model):
+    """The (already shrunk) photo, kept in the database so no file disk is needed."""
+    item = models.OneToOneField(Item, on_delete=models.CASCADE, related_name="photo_row")
+    data = models.BinaryField()
