@@ -228,6 +228,8 @@ def sitemap(request):
 
 
 def robots(request):
-    text = ("User-agent: *\nAllow: /$\nAllow: /login/\nAllow: /signup/\nDisallow: /\n\n"
-            f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}\n")
-    return HttpResponse(text, content_type="text/plain")
+    """Public pages are open to search engines; only the private, login-only areas are blocked."""
+    private = ["admin", "dashboard", "browse", "map", "report", "photo", "alerts", "desk"]
+    lines = ["User-agent: *"] + [f"Disallow: /{p}/" for p in private]
+    lines += ["", f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}", ""]
+    return HttpResponse("\n".join(lines), content_type="text/plain")
