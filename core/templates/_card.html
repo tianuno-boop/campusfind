@@ -1,8 +1,12 @@
-<article class="card">
+<article class="card item">
   {% include "_thumb.html" %}
-  {% include "_tag.html" %}
-  <h3>{{ item.name }}</h3>
-  <p>{{ item.description }}</p>
-  <p>📍 {{ item.location }}</p>
-  <p>🕒 {% if item.kind == "lost" %}Last seen{% else %}Found{% endif %} {{ item.happened_at|date:"M j, g:i A" }}</p>
+  <div class="item-body">
+    {% include "_tag.html" %}
+    <h3>{{ item.name }}</h3>
+    <p class="clip">{{ item.description }}</p>
+    <ul class="facts">
+      <li><span aria-hidden="true">📍</span> <span class="sr">Location:</span> {{ item.location }}</li>
+      <li><span aria-hidden="true">🕒</span> {% if item.kind == "lost" %}Last seen{% else %}Found{% endif %} <time datetime="{{ item.happened_at|date:'c' }}">{{ item.happened_at|date:"M j, g:i A" }}</time></li>
+    </ul>
+  </div>
 </article>

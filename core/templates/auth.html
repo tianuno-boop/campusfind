@@ -1,14 +1,25 @@
 {% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title }} · CampusFind{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-<form method="post" class="card single">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
-  {% for field in form %}
-  <div>{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}{{ field.errors }}</div>
-  {% endfor %}
-  <div class="actions"><button>{{ button }}</button></div>
-  <p><a href="{% url alt_url %}">{{ alt_text }}</a></p>
-</form>
+<div class="auth">
+  <aside class="auth-side">
+    <h2>Find what you lost. Return what you found.</h2>
+    <p>CampusFind is for {{ CAMPUS_NAME }} students. Sign in with your school email, <b>@{{ EMAIL_DOMAIN }}</b>.</p>
+    <p>We email that address when you sign in and when a possible match appears for your missing item.</p>
+  </aside>
+  <form method="post" class="card single" novalidate>
+    <h1>{{ title }}</h1>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+    <div class="field {% if field.errors %}has-error{% endif %}">
+      {{ field.label_tag }}{{ field }}
+      {% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}
+      {% if field.errors %}<div class="errors" role="alert">{{ field.errors }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    <button class="button block">{{ button }}</button>
+    <p class="alt"><a href="{% url alt_url %}">{{ alt_text }}</a></p>
+  </form>
+</div>
 {% endblock %}

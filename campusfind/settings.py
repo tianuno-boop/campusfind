@@ -57,9 +57,11 @@ TEMPLATES = [{
     ]},
 }]
 
-if os.environ.get("DATABASE_URL"):
+# The web server (wsgi.py) uses the pooled address; migrate and other commands use the direct one.
+_db_url = (os.environ.get("DATABASE_URL_POOLED") if os.environ.get("USE_POOLED_DB") else None) or os.environ.get("DATABASE_URL")
+if _db_url:
     # Postgres (Vercel sets DATABASE_URL when you add a database)
-    _u = urllib.parse.urlparse(os.environ["DATABASE_URL"])
+    _u = urllib.parse.urlparse(_db_url)
     _q = dict(urllib.parse.parse_qsl(_u.query))
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -91,7 +93,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "/browse/?kind=found"
+LOGIN_REDIRECT_URL = "/dashboard/"
 LOGOUT_REDIRECT_URL = "login"
 
 # --- Email ---

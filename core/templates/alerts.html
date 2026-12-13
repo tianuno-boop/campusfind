@@ -3,27 +3,38 @@
 {% block content %}
 <h1>My alerts</h1>
 <p class="lead">Possible matches for your missing-item reports. We also email you when a new one appears.</p>
-{% for row in rows %}
-{% with report=row.report %}
-<h2>{{ report.name }} {% include "_tag.html" with item=report %} <small class="code-small">{{ report.code }}</small></h2>
-{% if row.matches %}
-<div class="grid">
-  {% for m in row.matches %}{% with item=m.found %}
-  <article class="card">
-    <span class="percent">{{ m.percent }}%</span> compatible
-    <div class="meter"><i style="width:{{ m.percent }}%"></i></div>
-    {% include "_thumb.html" %}{% include "_tag.html" %}
-    <h3>{{ item.name }}</h3>
-    <p>{{ item.description }}</p>
-    <p>📍 Found at {{ item.location }}, {{ item.happened_at|date:"M j, g:i A" }}</p>
-    <p>✓ {{ m.reasons|join:" · " }}</p>
-    <p><b>Claim it at the {{ DESK_NAME }}.</b> Bring your school ID and describe a unique detail.</p>
-  </article>
-  {% endwith %}{% endfor %}
-</div>
-{% else %}<p>No likely match yet. We keep comparing as new found items arrive.</p>{% endif %}
+{% for row in rows %}{% with report=row.report %}
+<section class="card report" aria-labelledby="r{{ report.pk }}">
+  <div class="report-head">
+    {% include "_thumb.html" with item=report %}
+    <div>
+      <h2 id="r{{ report.pk }}">{{ report.name }} {% include "_tag.html" with item=report %}</h2>
+      <p class="muted">Tracking code <span class="code">{{ report.code }}</span> · last seen at {{ report.location }}</p>
+      <ol class="timeline" aria-label="Report progress">
+        <li class="done">Reported</li>
+        <li class="{% if row.matches or report.status == 'claimed' %}done{% endif %}">Possible match</li>
+        <li class="{% if report.status == 'claimed' %}done{% endif %}">Claimed</li>
+      </ol>
+    </div>
+  </div>
+  {% if row.matches %}
+  <h3>Possible matches</h3>
+  <div class="grid">
+    {% for m in row.matches %}{% with item=m.found %}
+    <article class="card match {% if m.percent >= 80 %}strong{% elif m.percent >= 65 %}good{% endif %}">
+      <p class="percent"><b>{{ m.percent }}%</b> compatible <span class="level">{% if m.percent >= 80 %}Strong{% elif m.percent >= 65 %}Good{% else %}Possible{% endif %}</span></p>
+      <div class="meter" role="img" aria-label="{{ m.percent }} percent compatible"><i style="width:{{ m.percent }}%"></i></div>
+      {% include "_thumb.html" %}
+      <h3>{{ item.name }} {% include "_tag.html" %}</h3>
+      <p class="clip">{{ item.description }}</p>
+      <p class="muted">📍 Found at {{ item.location }}, {{ item.happened_at|date:"M j, g:i A" }}</p>
+      <p>{% for r in m.reasons %}<span class="chip">✓ {{ r }}</span> {% endfor %}</p>
+      <p class="callout"><b>Claim it at the {{ DESK_NAME }}.</b> Bring your school ID and describe a unique detail.</p>
+    </article>
+    {% endwith %}{% endfor %}
+  </div>
+  {% elif report.status == "open" %}<p class="empty">No likely match yet. We keep comparing as new found items arrive.</p>{% endif %}
+</section>
 {% endwith %}
-{% empty %}
-<p>You have no missing-item reports. <a href="{% url 'report_lost' %}">Report a missing item</a></p>
-{% endfor %}
+{% empty %}<p class="empty">You have no missing-item reports. <a href="{% url 'report_lost' %}">Report a missing item</a></p>{% endfor %}
 {% endblock %}

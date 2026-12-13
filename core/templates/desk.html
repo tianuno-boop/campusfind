@@ -1,19 +1,26 @@
 {% extends "base.html" %}
 {% block title %}{{ DESK_NAME }} desk · CampusFind{% endblock %}
 {% block content %}
-<h1>{{ DESK_NAME }} desk</h1>
-<p class="lead">Verify owners and release items. Claimed items stay visible for 24 hours, then disappear. <a href="/admin/">Full admin</a></p>
-<div class="table-wrap"><table>
-  <thead><tr><th>Found item</th><th>Private detail</th><th>Possible owners</th><th>Action</th></tr></thead>
+<div class="page-head"><div><h1>{{ DESK_NAME }} desk</h1><p class="lead">Verify owners and release items. Claimed items stay visible for 24 hours, then disappear.</p></div>
+  <div class="actions"><a class="button" href="{% url 'report_found' %}">Register found item</a><a class="button ghost" href="/admin/">Full admin</a></div></div>
+<section class="stats four" aria-label="Desk summary">
+  <div class="stat"><b>{{ stats.on_hand }}</b><span>Items on hand</span></div>
+  <div class="stat"><b>{{ stats.with_owner }}</b><span>With a possible owner</span></div>
+  <div class="stat"><b>{{ stats.missing }}</b><span>Open missing reports</span></div>
+  <div class="stat"><b>{{ stats.claimed }}</b><span>Claimed (last 24 hours)</span></div>
+</section>
+<table class="stack-table">
+  <caption class="sr">Found items and their possible owners</caption>
+  <thead><tr><th scope="col">Found item</th><th scope="col">Private detail</th><th scope="col">Possible owners</th><th scope="col">Action</th></tr></thead>
   <tbody>
   {% for item in found %}
   <tr>
-    <td><b>{{ item.name }}</b> <small>{{ item.code }}</small><br>{{ item.location }}<br>{{ item.happened_at|date:"M j, g:i A" }}<br><small>Registered by {{ item.reporter.first_name|default:item.reporter.username }}</small></td>
-    <td>{{ item.secret|default:"none recorded" }}</td>
-    <td>{% for m in item.found_matches.all %}{% if m.lost.status == "open" %}{{ m.lost.reporter.first_name|default:m.lost.reporter.username }}: {{ m.lost.name }} ({{ m.percent }}%)<br><small>{{ m.lost.reporter.email }}</small><br>{% endif %}{% empty %}none{% endfor %}</td>
-    <td>{% if item.status == "claimed" %}{% include "_tag.html" %}{% else %}<a class="button" href="{% url 'release' item.pk %}">Verify and release</a>{% endif %}</td>
+    <td data-label="Found item"><b>{{ item.name }}</b> <span class="code">{{ item.code }}</span><br>{{ item.location }}, {{ item.happened_at|date:"M j, g:i A" }}<br><span class="muted">Registered by {{ item.reporter.first_name|default:item.reporter.username }}</span></td>
+    <td data-label="Private detail">{{ item.secret|default:"None recorded" }}</td>
+    <td data-label="Possible owners">{% for m in item.found_matches.all %}{% if m.lost.status == "open" %}<div class="owner"><b>{{ m.lost.reporter.first_name|default:m.lost.reporter.username }}</b> · {{ m.lost.name }} <span class="chip">{{ m.percent }}%</span><br><span class="muted">{{ m.lost.reporter.email }}</span></div>{% endif %}{% empty %}<span class="muted">None yet</span>{% endfor %}</td>
+    <td data-label="Action">{% if item.status == "claimed" %}{% include "_tag.html" %}{% else %}<a class="button small" href="{% url 'release' item.pk %}">Verify and release</a>{% endif %}</td>
   </tr>
-  {% empty %}<tr><td colspan="4">No items on hand.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="4" class="empty">No items on hand.</td></tr>{% endfor %}
   </tbody>
-</table></div>
+</table>
 {% endblock %}

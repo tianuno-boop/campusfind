@@ -2,15 +2,23 @@
 {% block title %}{% if kind == "lost" %}Report a missing item{% else %}Register a found item{% endif %} · CampusFind{% endblock %}
 {% block content %}
 <h1>{% if kind == "lost" %}Report a missing item{% else %}Register a found item{% endif %}</h1>
-<p class="lead">{% if kind == "lost" %}The more details you give, the better the matching. We'll email {{ user.email }} when a possible match appears.{% else %}First bring the item to the {{ DESK_NAME }}, then fill in this form.{% endif %}</p>
-<form method="post" enctype="multipart/form-data" class="card">
+<p class="lead">{% if kind == "lost" %}The more details you give, the better the matching. We'll email {{ user.email }} when a possible match appears.{% else %}Bring the item to the {{ DESK_NAME }} first, then fill in this form.{% endif %}</p>
+<p class="muted">Fields marked <span class="star">*</span> are required.</p>
+<form method="post" enctype="multipart/form-data" class="card form-grid" novalidate>
   {% csrf_token %}
-  {{ form.non_field_errors }}
+  {% if form.non_field_errors %}<div class="wide errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   {% for field in form %}
-  <div class="{% if field.name == 'description' or field.name == 'secret' or field.name == 'confirm' %}wide{% endif %}">
-    {{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}
+  <div class="field {% if field.name == 'description' or field.name == 'secret' or field.name == 'confirm' or field.name == 'photo' %}wide{% endif %} {% if field.field.required %}req{% endif %} {% if field.errors %}has-error{% endif %}">
+    {{ field.label_tag }}{{ field }}
+    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+    {% if field.name == "photo" %}<img id="preview" class="preview" alt="" hidden>{% endif %}
+    {% if field.errors %}<div class="errors" role="alert">{{ field.errors }}</div>{% endif %}
   </div>
   {% endfor %}
-  <div class="wide actions"><button>Submit report</button></div>
+  <div class="wide"><button class="button">Submit report</button></div>
 </form>
+<script>
+const f=document.getElementById("id_photo"),p=document.getElementById("preview");
+if(f&&p)f.addEventListener("change",()=>{const x=f.files[0];if(x){p.src=URL.createObjectURL(x);p.alt="Preview of the selected photo";p.hidden=false}else p.hidden=true});
+</script>
 {% endblock %}

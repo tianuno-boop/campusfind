@@ -3,43 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3141f">
 <title>{% block title %}CampusFind{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'core/style.css' %}">
 </head>
 <body>
-<header>
-  <a class="brand" href="{% url 'home' %}"><span aria-hidden="true">🔎</span>
-    <span><b>CampusFind</b><small>{{ CAMPUS_NAME }}</small></span></a>
-  <nav>
-    <a href="{% url 'home' %}">Start here</a>
-    {% if user.is_authenticated %}
-      <a href="/browse/?kind=found">Browse</a>
-      <a href="{% url 'map' %}">Campus map</a>
-      <a href="{% url 'report_lost' %}">I lost something</a>
-      <a href="{% url 'report_found' %}">I found something</a>
-      <a href="{% url 'alerts' %}">My alerts {% if alert_count %}<span class="badge">{{ alert_count }}</span>{% endif %}</a>
-      {% if user.is_staff %}<a href="{% url 'desk' %}">{{ DESK_NAME }} desk</a>{% endif %}
+<a class="skip" href="#main">Skip to content</a>
+{% with n=request.resolver_match.url_name %}
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="{% url 'home' %}">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><circle cx="14" cy="14" r="6.5" fill="none" stroke="#b3141f" stroke-width="3"/><path d="M19 19l7 7" stroke="#b3141f" stroke-width="3.4" stroke-linecap="round"/></svg>
+      <span><b>CampusFind</b><small>{{ CAMPUS_NAME }}</small></span>
+    </a>
+    <nav aria-label="Main">
+      {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+      <a href="{% url 'browse' %}" {% if n == 'browse' %}aria-current="page"{% endif %}>Browse</a>
+      <a href="{% url 'map' %}" {% if n == 'map' %}aria-current="page"{% endif %}>Campus map</a>
+      <a href="{% url 'report_lost' %}" {% if n == 'report_lost' %}aria-current="page"{% endif %}>I lost something</a>
+      <a href="{% url 'report_found' %}" {% if n == 'report_found' %}aria-current="page"{% endif %}>I found something</a>
+      <a href="{% url 'alerts' %}" {% if n == 'alerts' %}aria-current="page"{% endif %}>My alerts{% if alert_count %} <span class="badge" aria-label="{{ alert_count }} new">{{ alert_count }}</span>{% endif %}</a>
+      {% if user.is_staff %}<a href="{% url 'desk' %}" {% if n == 'desk' or n == 'release' %}aria-current="page"{% endif %}>{{ DESK_NAME }} desk</a>{% endif %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">Log out</button></form>
-    {% else %}
-      <a href="{% url 'login' %}">Log in</a>
-      <a href="{% url 'signup' %}">Sign up</a>
-    {% endif %}
-  </nav>
+      {% else %}
+      <a href="{% url 'login' %}" {% if n == 'login' %}aria-current="page"{% endif %}>Log in</a>
+      <a class="button small light" href="{% url 'signup' %}">Sign up</a>
+      {% endif %}
+    </nav>
+  </div>
 </header>
-<main>
+<main id="main">
   {% for m in messages %}<p class="msg {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
   {% block content %}{% endblock %}
 </main>
-<nav class="tabs" aria-label="Main">
-  <a href="{% url 'home' %}"><span>🏠</span>Home</a>
+<footer class="site-footer"><p><b>CampusFind</b> · {{ CAMPUS_NAME }}. Found items are kept at the {{ DESK_NAME }}.</p></footer>
+<nav class="tabs" aria-label="Quick links">
   {% if user.is_authenticated %}
-  <a href="/browse/?kind=found"><span>🔍</span>Browse</a>
-  <a href="{% url 'map' %}"><span>🗺️</span>Map</a>
-  <a href="{% url 'alerts' %}"><span>🔔</span><i>Alerts {% if alert_count %}<b class="badge">{{ alert_count }}</b>{% endif %}</i></a>
-  {% if user.is_staff %}<a href="{% url 'desk' %}"><span>🗝️</span>Desk</a>{% else %}<a href="{% url 'report_lost' %}"><span>📝</span>Report</a>{% endif %}
+  <a href="{% url 'dashboard' %}" {% if n == 'dashboard' %}aria-current="page"{% endif %}><span aria-hidden="true">🏠</span>Home</a>
+  <a href="{% url 'browse' %}" {% if n == 'browse' %}aria-current="page"{% endif %}><span aria-hidden="true">🔍</span>Browse</a>
+  <a href="{% url 'report_lost' %}" {% if n == 'report_lost' %}aria-current="page"{% endif %}><span aria-hidden="true">📝</span>Report</a>
+  <a href="{% url 'alerts' %}" {% if n == 'alerts' %}aria-current="page"{% endif %}><span aria-hidden="true">🔔</span>Alerts{% if alert_count %} <b class="badge">{{ alert_count }}</b>{% endif %}</a>
+  {% if user.is_staff %}<a href="{% url 'desk' %}" {% if n == 'desk' %}aria-current="page"{% endif %}><span aria-hidden="true">🗝️</span>Desk</a>{% else %}<a href="{% url 'map' %}" {% if n == 'map' %}aria-current="page"{% endif %}><span aria-hidden="true">🗺️</span>Map</a>{% endif %}
   {% else %}
-  <a href="{% url 'login' %}"><span>🔑</span>Log in</a><a href="{% url 'signup' %}"><span>✨</span>Sign up</a>
+  <a href="{% url 'home' %}"><span aria-hidden="true">🏠</span>Home</a>
+  <a href="{% url 'login' %}"><span aria-hidden="true">🔑</span>Log in</a>
+  <a href="{% url 'signup' %}"><span aria-hidden="true">✨</span>Sign up</a>
   {% endif %}
 </nav>
+{% endwith %}
 </body>
 </html>

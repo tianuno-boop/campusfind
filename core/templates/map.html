@@ -9,7 +9,7 @@
   <a href="?place={{ s.name|urlencode }}#items" class="spot {% if s.name == place %}selected{% endif %}" aria-label="{{ s.name }}, {{ s.count }} items">
     <rect x="{{ s.rx }}" y="{{ s.ry }}" width="20" height="10" rx="2"/>
     <text x="{{ s.tx }}" y="{{ s.ty }}">{{ s.name }}</text>
-    {% if s.count %}<circle cx="{{ s.cx }}" cy="{{ s.cy }}" r="2.6" fill="#b1121f"/><text class="count" x="{{ s.cx }}" y="{{ s.cty }}">{{ s.count }}</text>{% endif %}
+    {% if s.count %}<circle cx="{{ s.cx }}" cy="{{ s.cy }}" r="2.6" fill="#b3141f"/><text class="count" x="{{ s.cx }}" y="{{ s.cty }}">{{ s.count }}</text>{% endif %}
   </a>
   {% endfor %}
 </svg>

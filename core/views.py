@@ -6,6 +6,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Max, Q
 from django.http import HttpResponse
@@ -33,13 +34,13 @@ def staff_required(view):
 # ---------- accounts ----------
 def signup(request):
     if request.user.is_authenticated:
-        return redirect(FOUND_LIST)
+        return redirect("dashboard")
     form = SignUpForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
         send_welcome(user)
-        return redirect(FOUND_LIST)
+        return redirect("dashboard")
     return render(request, "auth.html", {"form": form, "title": "Create your CampusFind account",
                                          "button": "Sign up", "alt_url": "login",
                                          "alt_text": "Already have an account? Log in"})
@@ -75,6 +76,17 @@ def home(request):
 
 
 @login_required
+def dashboard(request):
+    visible = Item.objects.visible()
+    mine = visible.filter(kind="lost", reporter=request.user)
+    return render(request, "dashboard.html", {
+        "open_reports": mine.filter(status="open").count(),
+        "waiting": visible.filter(kind="found", status="open").count(),
+        "my_reports": mine.prefetch_related("matches")[:5],
+        "recent_found": visible.filter(kind="found", status="open").order_by("-created_at")[:6]})
+
+
+@login_required
 def browse(request):
     kind, category = request.GET.get("kind", ""), request.GET.get("category", "")
     location, q = request.GET.get("location", ""), request.GET.get("q", "").strip()
@@ -88,8 +100,11 @@ def browse(request):
     for term in q.split():
         items = items.filter(Q(name__icontains=term) | Q(description__icontains=term)
                              | Q(color__icontains=term) | Q(category__icontains=term))
+    page = Paginator(items, 12).get_page(request.GET.get("page"))
+    params = request.GET.copy()
+    params.pop("page", None)
     return render(request, "browse.html", {
-        "items": items, "kind": kind, "category": category, "location": location, "q": q,
+        "page": page, "qs": params.urlencode(), "kind": kind, "category": category, "location": location, "q": q,
         "categories": CATEGORIES, "locations": [n for n, _, _ in LOCATIONS]})
 
 
@@ -147,7 +162,12 @@ def alerts(request):
 def desk(request):
     found = (Item.objects.visible().filter(kind="found").select_related("reporter")
              .prefetch_related("found_matches__lost__reporter"))
-    return render(request, "desk.html", {"found": found})
+    visible = Item.objects.visible()
+    stats = {"on_hand": visible.filter(kind="found", status="open").count(),
+             "with_owner": visible.filter(kind="found", status="open", found_matches__lost__status="open").distinct().count(),
+             "missing": visible.filter(kind="lost", status="open").count(),
+             "claimed": visible.filter(kind="found", status="claimed").count()}
+    return render(request, "desk.html", {"found": found, "stats": stats})
 
 
 @staff_required

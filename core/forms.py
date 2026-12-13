@@ -17,7 +17,8 @@ def choices(values):
 
 class SignUpForm(UserCreationForm):
     first_name = forms.CharField(label="Your name", max_length=60)
-    email = forms.EmailField(label="School email", help_text=f"Must end in @{DOMAIN}")
+    email = forms.EmailField(label="School email", help_text=f"Must end in @{DOMAIN}",
+                             widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": f"name@{DOMAIN}"}))
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -40,7 +41,7 @@ class SignUpForm(UserCreationForm):
 
 
 class LoginForm(AuthenticationForm):
-    username = forms.CharField(label="School email", widget=forms.EmailInput(attrs={"autofocus": True}))
+    username = forms.CharField(label="School email", widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email"}))
 
     def clean_username(self):
         email = self.cleaned_data["username"].strip().lower()

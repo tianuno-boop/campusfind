@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · CampusFind{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Hello, {{ user.first_name|default:"student" }}</h1><p class="lead">Here is where things stand.</p></div>
+  <div class="actions"><a class="button" href="{% url 'report_lost' %}">I lost something</a><a class="button ghost" href="{% url 'report_found' %}">I found something</a></div></div>
+<section class="stats" aria-label="Your summary">
+  <div class="stat"><b>{{ open_reports }}</b><span>Your open missing-item reports</span></div>
+  <div class="stat {% if alert_count %}hot{% endif %}"><b>{{ alert_count }}</b><span>Possible matches to review</span>{% if alert_count %}<a href="{% url 'alerts' %}">Review matches</a>{% endif %}</div>
+  <div class="stat"><b>{{ waiting }}</b><span>Found items waiting at {{ DESK_NAME }}</span></div>
+</section>
+<h2>Your recent reports</h2>
+{% for r in my_reports %}
+<div class="card row-card">
+  <div><b>{{ r.name }}</b> {% include "_tag.html" with item=r %}<br><span class="muted">{{ r.location }} · <span class="code">{{ r.code }}</span></span></div>
+  <div>{% with n=r.matches.all|length %}{% if r.status == "claimed" %}Returned to you{% elif n %}{{ n }} possible match{{ n|pluralize:"es" }}{% else %}Waiting for a match{% endif %}{% endwith %}</div>
+</div>
+{% empty %}<p class="empty">You have no missing-item reports. <a href="{% url 'report_lost' %}">Report one</a> and we'll watch for matches.</p>{% endfor %}
+<div class="head-row"><h2>Latest found items</h2><a href="{% url 'browse' %}?kind=found">See all found items</a></div>
+<div class="grid">{% for item in recent_found %}{% include "_card.html" %}{% empty %}<p class="empty">Nothing is waiting right now.</p>{% endfor %}</div>
+{% endblock %}

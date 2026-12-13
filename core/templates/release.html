@@ -5,12 +5,12 @@
 <form method="post" class="card single">
   {% csrf_token %}
   {% include "_thumb.html" %}
-  <p>Private detail: <b>{{ item.secret|default:"none recorded" }}</b></p>
-  <div><label for="lost">Claimant's report</label>
+  <p class="callout">Private detail to check: <b>{{ item.secret|default:"none recorded" }}</b></p>
+  <div class="field"><label for="lost">Claimant's report</label>
     <select name="lost" id="lost"><option value="">Walk-in (no online report)</option>
     {% for m in owners %}<option value="{{ m.lost_id }}">{{ m.lost.reporter.first_name|default:m.lost.reporter.username }} — {{ m.lost.name }} ({{ m.percent }}%)</option>{% endfor %}</select></div>
-  <div><label><input type="checkbox" name="verified"> I checked the school ID and proof of ownership.</label>
-    {% if error %}<p class="error">{{ error }}</p>{% endif %}</div>
-  <div class="actions"><button>Mark as Claimed</button><a class="button ghost" href="{% url 'desk' %}">Cancel</a></div>
+  <div class="field {% if error %}has-error{% endif %}"><label class="check"><input type="checkbox" name="verified"> I checked the school ID and proof of ownership.</label>
+    {% if error %}<div class="errors" role="alert">{{ error }}</div>{% endif %}</div>
+  <div class="actions"><button class="button">Mark as Claimed</button><a class="button ghost" href="{% url 'desk' %}">Cancel</a></div>
 </form>
 {% endblock %}
