@@ -110,16 +110,40 @@ svg.map{width:100%;height:auto;background:#fff;border:1px solid var(--line);bord
 /* official campus map viewer */
 .mapbox{padding:14px}.map-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .map-view{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#e9eaec;max-height:85vh;text-align:center;-webkit-overflow-scrolling:touch}
-.map-view{cursor:grab;touch-action:pan-x pan-y}.map-view.dragging{cursor:grabbing;user-select:none}
-.map-stage{position:relative;width:min(100%,calc(80vh * 877 / 1240));margin:0 auto}.map-stage.zoomed{max-width:none}
-.map-stage img{display:block;width:100%;height:auto;user-select:none}
-/* clickable markers sit on the printed numbers of the map */
-.pin{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:rgba(138,15,24,.88);color:#fff;border:2px solid #fff;
-  display:grid;place-items:center;font:700 11px/1 "Segoe UI",system-ui,sans-serif;text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.45)}
-.pin:hover,.pin:focus-visible,.pin.on{background:#1a5fd0;z-index:3;transform:translate(-50%,-50%) scale(1.25)}
-.pin.has-items{background:#c98a00;color:#fff}.pin.has-items.on{background:#1a5fd0}
-@media (max-width:600px){.pin{width:20px;height:20px;font-size:9.5px;border-width:1.5px}}
 .pin-panel{margin-top:12px;border:1px solid var(--line);border-radius:var(--r);padding:14px;background:#fff}.pin-panel h3{margin-bottom:8px}
 .pin-items{list-style:none;margin:0 0 12px;padding:0}.pin-items li{padding:4px 0;border-bottom:1px solid var(--line)}
 .nophoto{display:grid;place-items:center;text-align:center;color:var(--muted);gap:2px}.nophoto span{font-size:2.2rem;line-height:1}.nophoto small{font-size:.78rem}
 .loc-list{columns:3 280px;column-gap:24px;padding-left:28px}.loc-list li{margin:0 0 6px;break-inside:avoid}
+
+/* ---- interactive map: wheel zoom + drag, rings sit on the printed numbers ---- */
+.map-view{position:relative;height:min(78vh,820px);min-height:340px;overflow:auto;border-radius:12px;background:#cfe0cc;outline-offset:2px}
+.map-view.ready{overflow:hidden;cursor:grab;touch-action:none}.map-view.dragging{cursor:grabbing;user-select:none}
+.map-stage{position:absolute;left:0;top:0;transform-origin:0 0;--z:1;will-change:transform}
+.map-stage img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.pin{position:absolute;box-sizing:border-box;transform:translate(-50%,-50%);width:max(64px,calc(30px / var(--z)));height:max(64px,calc(30px / var(--z)));
+  border-radius:50%;border:calc(2.5px / var(--z)) solid #8a0f18;background:rgba(255,255,255,.12);box-shadow:0 0 0 calc(1.5px / var(--z)) rgba(255,255,255,.85);
+  text-decoration:none;transition:background .15s}
+.pin.has-items{border-color:#d49a00;background:rgba(255,196,0,.3)}
+.pin:hover,.pin:focus-visible,.pin.on{border-color:#1a5fd0;background:rgba(26,95,208,.22);z-index:5;outline:none}
+.pin::after{content:attr(data-name);position:absolute;left:50%;bottom:calc(100% + 6px / var(--z));transform:translateX(-50%);white-space:nowrap;
+  background:#1f2328;color:#fff;font:600 calc(13px / var(--z))/1.2 "Segoe UI",system-ui,sans-serif;padding:calc(4px / var(--z)) calc(9px / var(--z));
+  border-radius:calc(6px / var(--z));opacity:0;pointer-events:none;transition:opacity .12s}
+.pin:hover::after,.pin:focus-visible::after,.pin.on::after{opacity:1}
+@media (max-width:600px){.map-view{height:68vh}}
+
+/* ---- password eye ---- */
+.pw-wrap{position:relative}.pw-wrap input{padding-right:48px !important}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;border:0;background:none;color:#5b6470;border-radius:8px;cursor:pointer}
+.pw-eye:hover,.pw-eye:focus-visible{color:var(--red);background:rgba(0,0,0,.05)}
+
+/* ---- clickable item cards and detail page ---- */
+.item{position:relative;transition:box-shadow .15s,transform .15s}.item:hover{box-shadow:0 6px 18px rgba(0,0,0,.14);transform:translateY(-2px)}
+.item h3 a.stretch{color:inherit;text-decoration:none}.item h3 a.stretch::after{content:"";position:absolute;inset:0;z-index:1}
+.item h3 a.stretch:focus-visible::after{outline:3px solid var(--red);outline-offset:-3px;border-radius:inherit}
+.item .more{margin:8px 0 0;font-size:.88rem;font-weight:600;color:var(--red)}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
+.detail-photo .thumb{border-radius:14px;overflow:hidden;aspect-ratio:auto}.detail-photo .thumb img{width:100%;height:auto;max-height:520px;object-fit:contain;background:#f1f2f4}
+.detail-photo .nophoto{min-height:220px;background:#f1f2f4;padding:30px}
+.detail-body h1{margin:8px 0}.facts-list{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:16px 0}.facts-list dt{color:var(--muted)}.facts-list dd{margin:0;font-weight:600}
+.found-form{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}.found-form h2{margin:0 0 6px;font-size:1.2rem}
+@media (max-width:760px){.detail{grid-template-columns:1fr}}

@@ -19,6 +19,7 @@
     </div>
     {% endfor %}
     <button class="button block">{{ button }}</button>
+    {% if forgot %}<p class="alt"><a href="{% url 'password_reset' %}">Forgot your password?</a></p>{% endif %}
     <p class="alt"><a href="{% url alt_url %}">{{ alt_text }}</a></p>
   </form>
 </div>

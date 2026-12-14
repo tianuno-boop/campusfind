@@ -25,7 +25,11 @@ Without DATABASE_URL it falls back to a local SQLite file, so it still runs on y
 7. Open https://<your-project>.vercel.app and log in. Make OSO accounts staff in /admin/ (Users > Staff status).
 
 ## Campus map
-The map is the official Master Development Plan image at core/static/core/campus-map.png (shown unchanged). The 29 locations come from core/campus.py (MAP_LOCATIONS): each has a name and the x, y pixel position of its printed number on the image. The Campus map page draws a clickable numbered marker at each position. Selecting one shows the items reported there and links to report a lost or found item at that spot. If you replace the image, update the x, y values (and MAP_W / MAP_H).
+The map is the official Master Development Plan image at core/static/core/campus-map.png (shown unchanged). The 20 locations come from core/campus.py (MAP_LOCATIONS): each has a name and the x, y pixel position of its printed number on the image (1750 x 1999). The Campus map page puts a clickable ring on each printed number. Scroll to zoom, drag to move. Selecting a ring shows the items reported there and links to report a lost or found item at that spot. If you replace the image, update the x, y values (and MAP_W / MAP_H). Locations 21-29 of the old map are kept in LEGACY_LOCATIONS so older reports still display.
+
+## Accounts and Found it
+- Password boxes have a show/hide eye. "Forgot your password?" on the login page emails a reset link (valid 1 hour, PASSWORD_RESET_TIMEOUT). It needs the email settings below to send real emails.
+- Every item in Browse opens a details page. On a missing-item report, "Found it" emails the person who posted it (with the finder's name and school email as reply-to). One notice per person per item. This adds a table, created by the automatic migrate on deploy.
 
 ## Things you can change
 - campusfind/settings.py: SCHOOL_EMAIL_DOMAIN, DESK_NAME, CAMPUS_NAME, MATCH_THRESHOLD (55), CLAIMED_VISIBLE_HOURS (24), REPORT_LIMIT (5) and REPORT_WINDOW_MINUTES (10)

@@ -57,5 +57,23 @@
   {% endif %}
 </nav>
 {% endwith %}
+<script>
+/* Show/hide button on every password box */
+(function(){
+  var eye='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var off='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.1A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
+  document.querySelectorAll('input[type=password]').forEach(function(input){
+    var wrap=document.createElement('div');wrap.className='pw-wrap';
+    input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+    var b=document.createElement('button');b.type='button';b.className='pw-eye';
+    b.setAttribute('aria-label','Show password');b.setAttribute('aria-pressed','false');b.innerHTML=eye;
+    b.addEventListener('click',function(){
+      var show=input.type==='password';input.type=show?'text':'password';
+      b.innerHTML=show?off:eye;b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Hide password':'Show password');
+    });
+    wrap.appendChild(b);
+  });
+})();
+</script>
 </body>
 </html>

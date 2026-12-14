@@ -8,17 +8,17 @@
   <div class="map-tools" role="group" aria-label="Zoom controls">
     <button type="button" class="button ghost small" id="zout" aria-label="Zoom out">−</button>
     <button type="button" class="button ghost small" id="zin" aria-label="Zoom in">+</button>
-    <button type="button" class="button ghost small" id="zfit">Fit to screen</button>
+    <button type="button" class="button ghost small" id="zfit">Reset view</button>
     <a class="button ghost small" href="{% static 'core/campus-map.png' %}" target="_blank" rel="noopener">Open full image</a>
-    <span class="muted" id="zlabel" aria-live="polite">Fit to screen</span>
+    <span class="muted" id="zlabel" aria-live="polite">100%</span>
   </div>
-  <div class="map-view" id="mapview" aria-label="Campus map. Select a numbered marker to see its location.">
-    <div class="map-stage" id="stage">
-      <img id="mapimg" src="{% static 'core/campus-map.png' %}" width="877" height="1240" alt="Master Development Plan of Barangay Alangilan, Batangas City, with numbered campus locations 1 to 29. The same locations are listed below the map." draggable="false">
-      {% for p in places %}<a class="pin {% if p.count %}has-items{% endif %}{% if p.label == place %} on{% endif %}" href="?place={{ p.label|urlencode }}#here" data-place="{{ p.label }}" style="left:{{ p.left }}%;top:{{ p.top }}%" aria-label="{{ p.label }}{% if p.count %}, {{ p.count }} open report{{ p.count|pluralize }}{% endif %}"><span>{{ p.n }}</span></a>{% endfor %}
+  <div class="map-view" id="mapview" tabindex="0" aria-label="Campus map. Scroll to zoom, drag to move, select a ring to see a location.">
+    <div class="map-stage" id="stage" style="width:{{ map_w }}px;height:{{ map_h }}px">
+      <img id="mapimg" src="{% static 'core/campus-map.png' %}" width="{{ map_w }}" height="{{ map_h }}" alt="Campus map with numbered locations 1 to {{ places|length }}. The same locations are listed below the map." draggable="false">
+      {% for p in places %}<a class="pin {% if p.count %}has-items{% endif %}{% if p.label == place %} on{% endif %}" href="?place={{ p.label|urlencode }}#here" data-place="{{ p.label }}" data-name="{{ p.label }}" style="left:{{ p.x }}px;top:{{ p.y }}px" aria-label="{{ p.label }}{% if p.count %}, {{ p.count }} open report{{ p.count|pluralize }}{% endif %}"></a>{% endfor %}
     </div>
   </div>
-  <p class="muted">Select a numbered marker to see what was reported there. Use + to zoom in; scroll or drag to move around. Gold markers have open reports.</p>
+  <p class="muted">Scroll with your mouse to zoom, drag to move around (on a phone: pinch and drag). Select a ring on a location to see what was reported there. Gold rings have open reports.</p>
   <div class="pin-panel" id="panel" role="region" aria-live="polite" aria-label="Selected location" hidden>
     <h3 id="ptitle"></h3>
     <ul class="pin-items" id="pitems"></ul>
@@ -29,7 +29,7 @@
     </div>
   </div>
 </section>
-<h2 id="items">Locations 1–29</h2>
+<h2 id="items">Locations 1–{{ places|length }}</h2>
 <p class="muted">Select a location to see the items reported there.</p>
 <ol class="loc-list">
   {% for p in places %}<li><a href="?place={{ p.label|urlencode }}#here" {% if p.label == place %}aria-current="true"{% endif %}>{{ p.label }}</a>{% if p.count %} <span class="chip">{{ p.count }} open</span>{% endif %}</li>{% endfor %}
@@ -42,26 +42,80 @@
 <script>
 (function(){
   var view=document.getElementById("mapview"),stage=document.getElementById("stage"),label=document.getElementById("zlabel");
+  var W=stage.offsetWidth,H=stage.offsetHeight,z=1,tx=0,ty=0,fit=1,moved=false;
   var panel=document.getElementById("panel"),data=JSON.parse(document.getElementById("pin-data").textContent);
-  var zoom=0,steps=[0,1.5,2,3,4];            /* 0 = fit the whole map on screen */
-  function apply(){
-    if(zoom===0){stage.style.width="";stage.classList.remove("zoomed");label.textContent="Fit to screen";}
-    else{stage.classList.add("zoomed");stage.style.width=(steps[zoom]*100)+"%";label.textContent=Math.round(steps[zoom]*100)+"%";}
+  view.classList.add("ready");
+
+  function clamp(){            /* keep the map on screen: centre it when smaller than the view, otherwise no empty edges */
+    var vw=view.clientWidth,vh=view.clientHeight,w=W*z,h=H*z;
+    tx=w<=vw?(vw-w)/2:Math.min(0,Math.max(vw-w,tx));
+    ty=h<=vh?(vh-h)/2:Math.min(0,Math.max(vh-h,ty));
   }
-  document.getElementById("zin").onclick=function(){if(zoom<steps.length-1){zoom++;apply();}};
-  document.getElementById("zout").onclick=function(){if(zoom>0){zoom--;apply();}};
-  document.getElementById("zfit").onclick=function(){zoom=0;apply();view.scrollTo(0,0);};
-  apply();
+  function draw(){
+    clamp();
+    stage.style.setProperty("--z",z);
+    stage.style.transform="translate("+tx+"px,"+ty+"px) scale("+z+")";
+    label.textContent=Math.round(z/fit*100)+"%";
+  }
+  function reset(){fit=Math.min(view.clientWidth/W,view.clientHeight/H);z=fit;tx=ty=0;draw();}
+  function zoomAt(f,cx,cy){            /* zoom by factor f keeping the point under (cx,cy) fixed */
+    var nz=Math.min(fit*6,Math.max(fit*0.8,z*f));f=nz/z;
+    tx=cx-(cx-tx)*f;ty=cy-(cy-ty)*f;z=nz;draw();
+  }
+  function local(e){var r=view.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 
-  /* drag to pan (touch screens already scroll natively); a click on a marker is not a drag */
-  var drag=null,moved=false;
-  view.addEventListener("pointerdown",function(e){if(e.pointerType!=="mouse"||e.button!==0)return;drag={x:e.clientX,y:e.clientY,l:view.scrollLeft,t:view.scrollTop};moved=false;});
-  window.addEventListener("pointermove",function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(Math.abs(dx)+Math.abs(dy)>4){moved=true;view.classList.add("dragging");}
-    if(moved){view.scrollLeft=drag.l-dx;view.scrollTop=drag.t-dy;}});
-  window.addEventListener("pointerup",function(){drag=null;view.classList.remove("dragging");});
-  view.addEventListener("click",function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);
+  /* mouse wheel / trackpad zoom, centred on the cursor */
+  view.addEventListener("wheel",function(e){
+    e.preventDefault();
+    var d=e.deltaMode===1?e.deltaY*16:e.deltaY,p=local(e);
+    zoomAt(Math.exp(-d*(e.ctrlKey?0.008:0.0009)),p[0],p[1]);
+  },{passive:false});
 
+  /* drag to move; two fingers pinch to zoom. A click on a ring is not a drag. */
+  var pts={},start=null,pinch=null;
+  function two(){var k=Object.keys(pts);return k.length===2?[pts[k[0]],pts[k[1]]]:null;}
+  view.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    pts[e.pointerId]=[e.clientX,e.clientY];moved=false;
+    var t=two();
+    if(t){pinch={d:Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1])};start=null;}
+    else start={x:e.clientX,y:e.clientY,tx:tx,ty:ty};
+  });
+  view.addEventListener("pointermove",function(e){
+    if(!(e.pointerId in pts))return;
+    pts[e.pointerId]=[e.clientX,e.clientY];
+    var t=two();
+    if(t&&pinch){
+      var d=Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1]),r=view.getBoundingClientRect();
+      zoomAt(d/pinch.d,(t[0][0]+t[1][0])/2-r.left,(t[0][1]+t[1][1])/2-r.top);pinch.d=d;moved=true;return;
+    }
+    if(!start)return;
+    var dx=e.clientX-start.x,dy=e.clientY-start.y;
+    if(!moved&&Math.abs(dx)+Math.abs(dy)<6)return;
+    if(!moved){moved=true;view.classList.add("dragging");try{view.setPointerCapture(e.pointerId);}catch(x){}}
+    tx=start.tx+dx;ty=start.ty+dy;draw();
+  });
+  function up(e){delete pts[e.pointerId];pinch=null;start=null;view.classList.remove("dragging");
+    var k=Object.keys(pts);if(k.length===1){start={x:pts[k[0]][0],y:pts[k[0]][1],tx:tx,ty:ty};}}
+  view.addEventListener("pointerup",up);view.addEventListener("pointercancel",up);
+  view.addEventListener("click",function(e){if(moved){e.preventDefault();e.stopPropagation();}moved=false;},true);
+
+  /* buttons and keyboard */
+  function centre(f){zoomAt(f,view.clientWidth/2,view.clientHeight/2);}
+  document.getElementById("zin").onclick=function(){centre(1.4);};
+  document.getElementById("zout").onclick=function(){centre(1/1.4);};
+  document.getElementById("zfit").onclick=reset;
+  view.addEventListener("keydown",function(e){
+    var m={"+":function(){centre(1.3);},"=":function(){centre(1.3);},"-":function(){centre(1/1.3);},
+      ArrowLeft:function(){tx+=60;draw();},ArrowRight:function(){tx-=60;draw();},ArrowUp:function(){ty+=60;draw();},ArrowDown:function(){ty-=60;draw();}};
+    if(m[e.key]){e.preventDefault();m[e.key]();}
+  });
+  var rs=null;
+  if(window.ResizeObserver){new ResizeObserver(function(){var zoomed=Math.abs(z-fit)>1e-6;var old=fit;
+    fit=Math.min(view.clientWidth/W,view.clientHeight/H);if(!zoomed)z=fit;else z=Math.max(fit*0.8,z);draw();}).observe(view);}
+  reset();
+
+  /* the panel under the map */
   function q(name){return "?location="+encodeURIComponent(name);}
   function show(name,pin){
     document.querySelectorAll(".pin.on").forEach(function(p){p.classList.remove("on");});
@@ -73,7 +127,8 @@
     items.forEach(function(it){var li=document.createElement("li");
       if(it.more){li.className="muted";li.textContent="+ "+it.more+" more (see all reports here)";}
       else{var t=document.createElement("span");t.className="tag "+(it.claimed?"claimed":it.kind);t.textContent=it.claimed?"Claimed":(it.kind==="lost"?"Missing":"Found");
-        li.appendChild(t);li.appendChild(document.createTextNode(" "+it.name+" · "+it.when));}
+        var a=document.createElement("a");a.href=it.url;a.textContent=it.name;
+        li.appendChild(t);li.appendChild(document.createTextNode(" "));li.appendChild(a);li.appendChild(document.createTextNode(" · "+it.when));}
       ul.appendChild(li);});
     document.getElementById("plost").href="{% url 'report_lost' %}"+q(name);
     document.getElementById("pfound").href="{% url 'report_found' %}"+q(name);

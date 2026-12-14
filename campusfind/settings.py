@@ -19,6 +19,7 @@ SCHOOL_EMAIL_DOMAIN = "g.batstate-u.edu.ph"
 CAMPUS_NAME = "BSU Alangilan Campus"
 DESK_NAME = "OSO Office"          # the office that receives found items and verifies claims
 MATCH_THRESHOLD = 55              # minimum compatibility % before a match is saved and emailed
+PASSWORD_RESET_TIMEOUT = 3600       # password reset links work for one hour
 REPORT_LIMIT = 5                   # anti-spam: at most this many new reports per user ...
 REPORT_WINDOW_MINUTES = 10         # ... within this many minutes
 CLAIMED_VISIBLE_HOURS = 24        # claimed items stay visible this long, then disappear

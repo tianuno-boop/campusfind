@@ -13,11 +13,12 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .campus import CATEGORIES, LEGACY_LOCATIONS, LOCATIONS, MAP_H, MAP_W
-from .forms import LoginForm, ReportForm, SignUpForm
-from .models import Item, ItemPhoto, Match, shrink
-from .notifications import send_login_notice, send_welcome
+from .forms import FoundItForm, LoginForm, ReportForm, SignUpForm
+from .models import FoundNotice, Item, ItemPhoto, Match, shrink
+from .notifications import notify_found_it, send_login_notice, send_welcome
 
 FOUND_LIST = "/browse/?kind=found"
 
@@ -53,7 +54,7 @@ class CampusLoginView(LoginView):
     template_name = "auth.html"
     redirect_authenticated_user = True
     extra_context = {"title": "Log in to CampusFind", "button": "Log in", "alt_url": "signup",
-                     "alt_text": "New here? Sign up with your school email"}
+                     "alt_text": "New here? Sign up with your school email", "forgot": True}
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -123,13 +124,14 @@ def campus_map(request):
         items = by_place.get(label, [])
         count = sum(1 for it in items if it.status == "open")
         places.append({"n": n, "label": label, "count": count,
-                       "left": round(x / MAP_W * 100, 2), "top": round(y / MAP_H * 100, 2)})
-        pins[label] = [{"name": it.name, "kind": it.kind, "claimed": it.status == "claimed", "code": it.code,
+                       "x": x, "y": y})
+        pins[label] = [{"name": it.name, "kind": it.kind, "claimed": it.status == "claimed", "code": it.code, "url": reverse("item_detail", args=[it.pk]),
                         "when": timezone.localtime(it.happened_at).strftime("%b %d, %I:%M %p").replace(" 0", " ")}
                        for it in items[:8]] + ([{"more": len(items) - 8}] if len(items) > 8 else [])
     place = request.GET.get("place", "")
     here = visible.filter(location=place) if place else None
-    return render(request, "map.html", {"places": places, "pins": pins, "place": place, "here": here})
+    return render(request, "map.html", {"places": places, "pins": pins, "place": place, "here": here,
+                                        "map_w": MAP_W, "map_h": MAP_H})
 
 
 @login_required
@@ -233,3 +235,44 @@ def robots(request):
     lines = ["User-agent: *"] + [f"Disallow: /{p}/" for p in private]
     lines += ["", f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}", ""]
     return HttpResponse("\n".join(lines), content_type="text/plain")
+
+
+# ---------- item details and "Found it" ----------
+@login_required
+def item_detail(request, pk):
+    item = get_object_or_404(Item.objects.visible(), pk=pk)
+    mine = item.reporter_id == request.user.id
+    can_report_found = item.kind == "lost" and item.status == "open" and not mine
+    return render(request, "item_detail.html", {
+        "item": item, "mine": mine, "can_report_found": can_report_found,
+        "already": can_report_found and item.found_notices.filter(finder=request.user).exists(),
+        "notice_count": item.found_notices.count() if mine else 0,
+        "form": FoundItForm()})
+
+
+@login_required
+@require_POST
+def found_it(request, pk):
+    item = get_object_or_404(Item.objects.visible(), pk=pk, kind="lost", status="open")
+    back = redirect("item_detail", pk=item.pk)
+    if item.reporter_id == request.user.id:
+        messages.error(request, "This is your own report.")
+        return back
+    form = FoundItForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Your message is too long (300 characters at most).")
+        return back
+    since = timezone.now() - timezone.timedelta(hours=1)
+    if FoundNotice.objects.filter(finder=request.user, created_at__gte=since).count() >= 10:
+        messages.error(request, "You've sent many notices in a short time. Please try again later.")
+        return back
+    notice, created = FoundNotice.objects.get_or_create(
+        item=item, finder=request.user, defaults={"message": form.cleaned_data["message"].strip()})
+    if not created:
+        messages.info(request, "You already told the owner you found this item.")
+    elif notify_found_it(notice):
+        messages.success(request, f"Thank you! We emailed the owner. They will contact you at {request.user.email}.")
+    else:
+        messages.warning(request, "We saved your notice, but the email could not be sent. "
+                                  f"Please bring the item to the {settings.DESK_NAME} too.")
+    return back

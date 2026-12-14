@@ -1,11 +1,15 @@
+import logging
+
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.utils import timezone
 
 from .campus import CATEGORIES, COLORS, LOCATIONS
 from .models import Item
+
+log = logging.getLogger(__name__)
 
 DOMAIN = settings.SCHOOL_EMAIL_DOMAIN
 DT = "%Y-%m-%dT%H:%M"
@@ -104,3 +108,20 @@ class ReportForm(forms.ModelForm):
                 f"You've sent several reports in a short time. Please wait about {settings.REPORT_WINDOW_MINUTES} "
                 "minutes before sending another.")
         return data
+
+
+class FoundItForm(forms.Form):
+    message = forms.CharField(
+        label="Message to the owner (optional)", max_length=300, required=False,
+        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "e.g. I'm near the Student Center until 5 PM"}))
+
+
+class SafePasswordResetForm(PasswordResetForm):
+    email = forms.EmailField(label="Your registered school email", max_length=254,
+                             widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}))
+
+    def send_mail(self, *args, **kwargs):
+        try:
+            super().send_mail(*args, **kwargs)
+        except Exception:   # a mail problem must not show an error page (or reveal whether the account exists)
+            log.exception("Could not send the password reset email")

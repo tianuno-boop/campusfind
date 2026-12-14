@@ -103,3 +103,18 @@ class ItemPhoto(models.Model):
     """The (already shrunk) photo, kept in the database so no file disk is needed."""
     item = models.OneToOneField(Item, on_delete=models.CASCADE, related_name="photo_row")
     data = models.BinaryField()
+
+
+class FoundNotice(models.Model):
+    """Someone pressed "Found it" on a missing-item report; the poster is told by email."""
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="found_notices")
+    finder = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="found_notices")
+    message = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        unique_together = ("item", "finder")   # one notice per person per item, so nobody can spam the owner
+
+    def __str__(self):
+        return f"{self.finder} found {self.item}"

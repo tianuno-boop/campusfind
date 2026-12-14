@@ -24,8 +24,8 @@ def score(lost, found):
     a, b = LOC.get(lost.location), LOC.get(found.location)
     if lost.location == found.location:
         place = 1
-    elif a and b:   # distance in pixels on the official map; ~540 px is more than half of the campus length
-        place = max(0, 1 - math.hypot(a[0] - b[0], a[1] - b[1]) / 540)
+    elif a and b:   # distance in pixels on the campus map (1750 x 1999 image)
+        place = max(0, 1 - math.hypot(a[0] - b[0], a[1] - b[1]) / 2889)
     else:           # an older place name with no spot on the map
         place = 0
     gap_ms = (found.happened_at - lost.happened_at).total_seconds() * 1000

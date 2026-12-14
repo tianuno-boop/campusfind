@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} · CampusFind{% endblock %}
+{% block content %}
+<p><a href="{% url 'browse' %}">← Back to Browse</a></p>
+<div class="detail">
+  <div class="detail-photo">{% include "_thumb.html" %}</div>
+  <div class="card detail-body">
+    {% include "_tag.html" %}
+    <h1>{{ item.name }}</h1>
+    <p>{{ item.description }}</p>
+    <dl class="facts-list">
+      <dt>Category</dt><dd>{{ item.category }}</dd>
+      <dt>Color</dt><dd>{{ item.color }}</dd>
+      <dt>Location</dt><dd>{{ item.location }}</dd>
+      <dt>{% if item.kind == "lost" %}Last seen{% else %}Found{% endif %}</dt><dd><time datetime="{{ item.happened_at|date:'c' }}">{{ item.happened_at|date:"F j, Y, g:i A" }}</time></dd>
+      <dt>Posted</dt><dd>{{ item.created_at|date:"F j, Y" }}</dd>
+      <dt>Status</dt><dd>{{ item.get_status_display }}</dd>
+      {% if mine or user.is_staff %}<dt>Tracking code</dt><dd>{{ item.code }}</dd>{% endif %}
+    </dl>
+
+    {% if item.kind == "lost" and item.status == "open" %}
+      {% if mine %}
+        <p class="callout">This is your report.{% if notice_count %} <b>{{ notice_count }} {{ notice_count|pluralize:"person has,people have" }} said they found it.</b> Check your email.{% endif %}</p>
+      {% elif already %}
+        <p class="callout">You already told the owner you found this. They will email you.</p>
+      {% else %}
+        <form method="post" action="{% url 'found_it' item.pk %}" class="found-form">
+          {% csrf_token %}
+          <h2>Did you find this item?</h2>
+          <p class="muted">Press <b>Found it</b> and we'll email the owner right away, which helps when the {{ DESK_NAME }} is closed. Your name and school email ({{ user.email }}) are sent to the owner so they can reply to you.</p>
+          <div class="field">{{ form.message.label_tag }}{{ form.message }}</div>
+          <button class="button">Found it</button>
+        </form>
+      {% endif %}
+    {% elif item.kind == "found" and item.status == "open" and not mine %}
+      <p class="callout">Is this yours? Go to the {{ DESK_NAME }} with your school ID and describe the item, or <a href="{% url 'report_lost' %}">file a missing-item report</a> so we can watch for matches.</p>
+    {% elif item.status == "claimed" %}
+      <p class="callout">This item has already been claimed.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
