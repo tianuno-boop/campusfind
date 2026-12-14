@@ -17,7 +17,7 @@ Without DATABASE_URL it falls back to a local SQLite file, so it still runs on y
 1. Put these files in a GitHub repository (manage.py must be at the top level of the repo).
 2. vercel.com > Add New > Project > import the repository. Vercel detects Django by itself.
 3. Add a Postgres database (Storage tab, or while importing). Vercel then sets DATABASE_URL.
-4. Add environment variables: SECRET_KEY (a long random string); optional EMAIL_HOST_USER and EMAIL_HOST_PASSWORD (Gmail app password).
+4. Add environment variables: SECRET_KEY (a long random string); EMAIL_HOST_PASSWORD (the App Password of officialcampusfind.bsu@gmail.com; emails are sent from that account).
 5. Deploy (or Redeploy after adding the database). Each deploy runs `python manage.py migrate` automatically.
 6. Create your admin account from your PC against the online database (Command Prompt):
        set "DATABASE_URL=<paste the connection string from the database page>"
@@ -39,5 +39,5 @@ The map is the official Master Development Plan image at core/static/core/campus
 - core/matching.py: the score (category 25, words 35, color 15, location 15, timing 10)
 
 ## Real emails
-    EMAIL_HOST_USER=yourgmail@gmail.com
+    EMAIL_HOST_USER=officialcampusfind.bsu@gmail.com   (optional, this is the default)
     EMAIL_HOST_PASSWORD=<Gmail App Password>

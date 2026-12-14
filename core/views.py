@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 from .campus import CATEGORIES, LEGACY_LOCATIONS, LOCATIONS, MAP_H, MAP_W
 from .forms import FoundItForm, LoginForm, ReportForm, SignUpForm
 from .models import FoundNotice, Item, ItemPhoto, Match, shrink
-from .notifications import notify_found_it, send_login_notice, send_welcome
+from .notifications import notify_found_it, send_welcome
 
 FOUND_LIST = "/browse/?kind=found"
 
@@ -55,11 +55,6 @@ class CampusLoginView(LoginView):
     redirect_authenticated_user = True
     extra_context = {"title": "Log in to CampusFind", "button": "Log in", "alt_url": "signup",
                      "alt_text": "New here? Sign up with your school email", "forgot": True}
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        send_login_notice(self.request.user)
-        return response
 
 
 # ---------- viewer domain (students) ----------

@@ -24,12 +24,6 @@ def send_welcome(user):
           "email you when a possible match is registered.\n\n- CampusFind")
 
 
-def send_login_notice(user):
-    _send(user, "New sign-in to CampusFind",
-          f"Hi {_name(user)},\n\nYour account ({user.email}) just signed in to CampusFind. "
-          "If this wasn't you, change your password.\n\n- CampusFind")
-
-
 def notify_match(match):
     lost, found = match.lost, match.found
     _send(lost.reporter, f"Possible match for your missing {lost.name} ({match.percent}%)",

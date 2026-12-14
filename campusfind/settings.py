@@ -100,15 +100,17 @@ LOGIN_REDIRECT_URL = "/dashboard/"
 LOGOUT_REDIRECT_URL = "login"
 
 # --- Email ---
-# Default prints emails in the terminal so you can test. For real emails set EMAIL_HOST_USER
-# and EMAIL_HOST_PASSWORD (e.g. a Gmail App Password) as environment variables.
-if os.environ.get("EMAIL_HOST_USER"):
+# All emails are sent from the official CampusFind Gmail account. Only its App Password is secret, so it is
+# NOT written here: set EMAIL_HOST_PASSWORD as an environment variable in Vercel. Without it, emails are
+# only printed in the server log (handy for testing).
+OFFICIAL_SENDER = "officialcampusfind.bsu@gmail.com"
+if os.environ.get("EMAIL_HOST_PASSWORD"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
     EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
     EMAIL_USE_TLS = True
-    EMAIL_HOST_USER = os.environ["EMAIL_HOST_USER"]
-    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", OFFICIAL_SENDER)
+    EMAIL_HOST_PASSWORD = os.environ["EMAIL_HOST_PASSWORD"].replace(" ", "")   # Google shows App Passwords with spaces
     DEFAULT_FROM_EMAIL = f"CampusFind <{EMAIL_HOST_USER}>"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
